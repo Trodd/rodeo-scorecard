@@ -1809,7 +1809,17 @@
     document.body.classList.add("print-roster");
     window.print();
   });
-  document.getElementById("print-all-button").addEventListener("click", function () {
+  document.getElementById("print-all-button").addEventListener("click", function () { askPrintSides(true); });
+  // Cards with a long column print in a compact layout so each side still fits on one page.
+  function needsCompactPrint() {
+    return state.scoreEntryMode === "checkoffs" && sectionColumns().some(function (column) {
+      return column.reduce(function (size, category) {
+        return size + 3 + (category.checklistGroups || []).reduce(function (sum, group) { return sum + 1.5 + (group.items || []).length; }, 0);
+      }, 0) > 60;
+    });
+  }
+
+  function printAllSheets(doubleSided) {
     var printRoot = document.getElementById("all-sheets-print");
     var originalCompetitorId = currentCompetitorId;
     var originalEditMode = editMode;
@@ -1821,6 +1831,14 @@
       renderCompetitorSheet();
       var sheet = document.querySelector("#competitor-dialog .competitor-sheet").cloneNode(true);
       sheet.querySelectorAll("[id]").forEach(function (element) { element.removeAttribute("id"); });
+      var pages = sheet.querySelectorAll(".score-page-group");
+      if (doubleSided && pages.length === 1) {
+        // Keep a back page for every driver, so the next driver always starts on a new sheet of paper.
+        var backPage = document.createElement("div");
+        backPage.className = "score-page-group";
+        backPage.innerHTML = '<div class="print-page-heading">' + escapeHtml(competitor.name || "Unnamed competitor") + ' · Back</div>';
+        pages[0].after(backPage);
+      }
       printRoot.appendChild(sheet);
     });
     currentCompetitorId = originalCompetitorId;
@@ -1830,27 +1848,42 @@
     updateHistoryButtons();
     printRoot.hidden = false;
     document.body.classList.add("print-all-sheets", "print-competitor");
+    document.body.classList.toggle("print-front-back", doubleSided);
+    document.body.classList.toggle("print-compact", needsCompactPrint());
     window.print();
-  });
+  }
   var printDialog = document.getElementById("print-dialog");
-  document.getElementById("print-competitor").addEventListener("click", function () { printDialog.showModal(); });
+  var printingAllSheets = false;
+  function askPrintSides(allSheets) {
+    printingAllSheets = allSheets;
+    document.getElementById("print-dialog-title").textContent = allSheets ? "Print all score sheets" : "Print score sheet";
+    document.getElementById("print-dialog-note").textContent = allSheets
+      ? "Do you want them single or double sided?"
+      : "Do you want it single or double sided?";
+    document.getElementById("print-single-note").textContent = allSheets ? "One page for each driver" : "Fits on one page";
+    printDialog.showModal();
+  }
+  document.getElementById("print-competitor").addEventListener("click", function () { askPrintSides(false); });
   document.getElementById("cancel-print").addEventListener("click", function () { printDialog.close(); });
   printDialog.addEventListener("click", function (event) {
     var choice = event.target.closest("[data-print-sides]");
     if (!choice) return;
     printDialog.close();
-    printCompetitorSheet(choice.dataset.printSides === "double");
+    var doubleSided = choice.dataset.printSides === "double";
+    if (printingAllSheets) printAllSheets(doubleSided);
+    else printCompetitorSheet(doubleSided);
   });
   function printCompetitorSheet(doubleSided) {
     document.body.classList.add("print-competitor");
     document.body.classList.toggle("print-front-back", doubleSided);
+    document.body.classList.toggle("print-compact", needsCompactPrint());
     competitorDialog.close();
     window.print();
   }
   window.addEventListener("afterprint", function () {
     var printingAll = document.body.classList.contains("print-all-sheets");
     var reopenCompetitor = !printingAll && document.body.classList.contains("print-competitor") && currentCompetitorId;
-    document.body.classList.remove("print-roster", "print-competitor", "print-front-back", "print-all-sheets");
+    document.body.classList.remove("print-roster", "print-competitor", "print-front-back", "print-all-sheets", "print-compact");
     if (printingAll) {
       var printRoot = document.getElementById("all-sheets-print");
       printRoot.innerHTML = "";

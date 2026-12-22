@@ -308,6 +308,10 @@ body.edit-mode .edit-only { display: inline-flex !important; }
   body.print-front-back .score-page-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px; break-inside: avoid; page-break-inside: avoid; }
   body.print-front-back .score-page-group + .score-page-group { break-before: page; page-break-before: always; }
   body.print-front-back .print-page-heading { display: block; grid-column: 1 / -1; margin-bottom: 2px; font-size: 10pt; font-weight: 700; }
+  body.print-compact .score-sections, body.print-compact .score-page-group { grid-template-columns: minmax(0, 1fr); }
+  body.print-compact .checklist-section .detail-parts { column-count: 3; column-gap: 14px; }
+  body.print-compact .checklist-instructions { column-span: all; }
+  body.print-compact .pretrip-checklist-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .button[hidden] { display: none; }
 .add-competitor-dialog { width: min(440px, calc(100vw - 28px)); max-height: 92vh; padding: 22px; border: 0; border-radius: 12px; background: white; box-shadow: 0 20px 60px rgba(23, 37, 31, .25); }

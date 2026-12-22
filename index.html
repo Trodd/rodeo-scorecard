@@ -178,9 +178,9 @@
   </dialog>
   <dialog id="print-dialog" class="add-competitor-dialog" aria-labelledby="print-dialog-title">
     <h2 id="print-dialog-title">Print score sheet</h2>
-    <p>Do you want it single or double sided?</p>
+    <p id="print-dialog-note">Do you want it single or double sided?</p>
     <div class="print-choices">
-      <button class="button button-primary" data-print-sides="single" type="button">Single sided<small>Fits on one page</small></button>
+      <button class="button button-primary" data-print-sides="single" type="button">Single sided<small id="print-single-note">Fits on one page</small></button>
       <button class="button button-primary" data-print-sides="double" type="button">Double sided<small>Front and back. Also turn on two-sided in your printer's options.</small></button>
       <button class="button button-soft" id="cancel-print" type="button">Cancel</button>
     </div>
