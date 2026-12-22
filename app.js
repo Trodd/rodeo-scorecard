@@ -954,10 +954,11 @@
   var phoneSyncRunning = false;
   var phoneSyncAgain = false;
   var phoneReadyText = "";
+  var openedFromComputer = location.protocol === "http:" && location.pathname.indexOf("/phone/") === 0;
   if (isPhoneApp) {
     try { phoneSync = Object.assign(phoneSync, JSON.parse(localStorage.getItem(SYNC_KEY)) || {}); } catch (error) { console.warn("Could not read the sync settings.", error); }
     // Opened from the computer itself: the address is already known.
-    if (location.protocol === "http:") phoneSync.address = location.host;
+    if (openedFromComputer) phoneSync.address = location.host;
   }
 
   function driversToSend() {
@@ -1084,11 +1085,10 @@
       if (!activeLibraryId && state.competitors.length && !saveCurrentToLibrary(uniqueLibraryTitle(state.eventName || "Current scorecard"))) return;
       button.disabled = true;
       try {
-        var tried = false;
+        var changeNumber = false;
         while (true) {
-          if (!phoneSync.address || tried) {
-            var typed = window.prompt((tried ? "The computer could not be reached. Check that Start Scorecard is running, that this phone is on the same Wi-Fi, and that you allowed local network access.\n\n" : "") +
-              "Type the number shown in the black Start Scorecard window on the computer, for example 192.168.1.20", phoneSync.address);
+          if (!phoneSync.address || changeNumber) {
+            var typed = window.prompt("You only need to do this once. On the computer, open Start Scorecard and type the number it shows here, for example 192.168.1.20", phoneSync.address);
             if (typed === null) return;
             var parts = typed.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").match(/^(\d{1,3}(?:\.\d{1,3}){3})(:\d{1,5})?$/);
             if (!parts) { window.alert("That does not look right. It should be four numbers with dots, like 192.168.1.20"); continue; }
@@ -1100,7 +1100,13 @@
             window.alert("Done. The scores on this phone are on the computer. From now on they are sent by themselves whenever this app is open on the same Wi-Fi.");
             return;
           }
-          tried = true;
+          // The computer being off is normal: keep the number and send later.
+          if (openedFromComputer) {
+            window.alert("The computer could not be reached. The scores are safe on this phone and will be sent when the computer is back.");
+            return;
+          }
+          changeNumber = window.confirm("The computer could not be reached. Start Scorecard has to be running on it, on the same Wi-Fi as this phone.\n\nThe scores are safe on this phone and will be sent by themselves when the computer is ready.\n\nTap Cancel to leave it like that. Tap OK only if the number (" + phoneSync.address.replace(/:8321$/, "") + ") has changed.");
+          if (!changeNumber) return;
         }
       } finally {
         button.disabled = false;
