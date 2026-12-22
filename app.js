@@ -1806,6 +1806,7 @@
     }
   });
   document.getElementById("print-button").addEventListener("click", function () {
+    clearPrintLayout();
     document.body.classList.add("print-roster");
     window.print();
   });
@@ -1819,14 +1820,15 @@
     });
   }
 
-  function printAllSheets(doubleSided) {
+  // Prints from a separate copy of the sheets, so the open scorecard is never touched.
+  function printSheets(competitors, doubleSided) {
+    clearPrintLayout();
     var printRoot = document.getElementById("all-sheets-print");
     var originalCompetitorId = currentCompetitorId;
     var originalEditMode = editMode;
     var dialogWasOpen = competitorDialog.open;
-    printRoot.innerHTML = "";
     editMode = false;
-    sortedCompetitors().forEach(function (competitor) {
+    competitors.forEach(function (competitor) {
       currentCompetitorId = competitor.id;
       renderCompetitorSheet();
       var sheet = document.querySelector("#competitor-dialog .competitor-sheet").cloneNode(true);
@@ -1846,7 +1848,6 @@
     if (dialogWasOpen && state.competitors.some(function (item) { return item.id === originalCompetitorId; })) renderCompetitorSheet();
     updateEditModeControls();
     updateHistoryButtons();
-    printRoot.hidden = false;
     document.body.classList.add("print-all-sheets", "print-competitor");
     document.body.classList.toggle("print-front-back", doubleSided);
     document.body.classList.toggle("print-compact", needsCompactPrint());
@@ -1870,35 +1871,26 @@
     if (!choice) return;
     printDialog.close();
     var doubleSided = choice.dataset.printSides === "double";
-    if (printingAllSheets) printAllSheets(doubleSided);
-    else printCompetitorSheet(doubleSided);
+    printSheets(printingAllSheets ? sortedCompetitors() : state.competitors.filter(function (item) {
+      return item.id === currentCompetitorId;
+    }), doubleSided);
   });
-  function printCompetitorSheet(doubleSided) {
-    document.body.classList.add("print-competitor");
-    document.body.classList.toggle("print-front-back", doubleSided);
-    document.body.classList.toggle("print-compact", needsCompactPrint());
-    competitorDialog.close();
-    window.print();
-  }
-  window.addEventListener("afterprint", function () {
-    var printingAll = document.body.classList.contains("print-all-sheets");
-    var reopenCompetitor = !printingAll && document.body.classList.contains("print-competitor") && currentCompetitorId;
+  function clearPrintLayout() {
     document.body.classList.remove("print-roster", "print-competitor", "print-front-back", "print-all-sheets", "print-compact");
-    if (printingAll) {
-      var printRoot = document.getElementById("all-sheets-print");
-      printRoot.innerHTML = "";
-      printRoot.hidden = true;
-    }
-    if (reopenCompetitor) competitorDialog.showModal();
-  });
+    document.getElementById("all-sheets-print").innerHTML = "";
+  }
+  // Phones do not wait for printing to finish and redraw the preview when the paper or color is changed,
+  // so there the print copy has to stay until the page is touched again.
+  var printsInBackground = isPhoneApp || window.matchMedia("(pointer: coarse)").matches;
+  if (printsInBackground) document.addEventListener("pointerdown", clearPrintLayout, true);
+  else window.addEventListener("afterprint", clearPrintLayout);
   ["close-competitor", "phone-close-competitor"].forEach(function (id) {
     document.getElementById(id).addEventListener("click", function () { competitorDialog.close(); });
   });
   competitorDialog.addEventListener("close", function () {
-    // The close event arrives late, so the sheet may already be open again (this happens after printing).
-    if (competitorDialog.open || document.body.classList.contains("print-competitor")) return;
+    // The close event arrives late, so the sheet may already be open again.
+    if (competitorDialog.open) return;
     currentCompetitorId = null;
-    document.body.classList.remove("print-competitor", "print-front-back");
   });
   competitorDialog.addEventListener("click", function (event) {
     if (event.target === competitorDialog) competitorDialog.close();
