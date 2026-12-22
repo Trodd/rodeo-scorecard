@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17251f">
+  <title>Rodeo Scorecard</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Scorecard">
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Rodeo Scorecard home">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span>Rodeo<span class="brand-light">Scorecard</span></span>
+    </a>
+    <div class="topbar-right">
+      <span class="saved-status" id="save-status"><span class="status-dot"></span> Saved on this device</span>
+      <button class="button button-outline" id="print-button" type="button">Print sheet</button>
+      <button class="button button-primary" id="edit-mode-button" type="button" aria-pressed="false">Edit score sheet</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">EVENT DAY · SCORE MANAGEMENT</p>
+        <h1>Trucking rodeo <span>scorecard</span></h1>
+        <p class="intro-copy">A simple, flexible score sheet for your rodeo. Make it yours, then let the totals take care of themselves.</p>
+      </div>
+      <div class="event-name-wrap">
+        <label for="event-name">EVENT NAME</label>
+        <input id="event-name" class="event-name-input" type="text" value="Annual Trucking Rodeo">
+      </div>
+    </section>
+
+    <section class="scorecard-library" aria-label="Saved scorecards">
+      <div class="scorecard-library-copy">
+        <p class="eyebrow">SCORECARD LIBRARY</p>
+        <strong>Keep each event’s scores</strong>
+        <span>Saved scorecards include competitors and scores. New blank cards keep the same sections and scoring setup.</span>
+      </div>
+      <div class="scorecard-library-controls">
+        <label for="scorecard-library-select">Saved scorecards</label>
+        <select id="scorecard-library-select" aria-label="Saved scorecards">
+          <option value="">Current scorecard (not saved)</option>
+        </select>
+        <button class="button button-soft" id="save-scorecard-button" type="button">Save scorecard</button>
+        <button class="button button-primary" id="new-scorecard-button" type="button">＋ New blank</button>
+        <button class="button button-soft" id="delete-scorecard-button" type="button" disabled>Delete saved</button>
+        <button class="button button-soft" id="scorecard-folder-button" type="button">Connect saves folder</button>
+        <button class="button button-soft" id="load-files-button" type="button">Load files</button>
+        <button class="button button-soft" id="save-copy-button" type="button">Save copy</button>
+        <button class="button button-primary" id="install-app-button" type="button" hidden>Install app</button>
+        <input id="load-files-input" type="file" multiple hidden>
+      </div>
+      <p class="scorecard-library-status" id="scorecard-library-status" aria-live="polite">Current scorecard is not saved to the library yet.</p>
+      <p class="scorecard-library-status is-problem" id="scorecard-files-status" aria-live="polite">Scorecard files are not connected. Scores are saved in this browser.</p>
+    </section>
+
+    <section class="summary" aria-label="Score sheet summary">
+      <article class="summary-card">
+        <span class="summary-icon icon-green" aria-hidden="true">♙</span>
+        <div><span class="summary-label">Competitors</span><strong id="competitor-count">0</strong></div>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-blue" aria-hidden="true">▤</span>
+        <div><span class="summary-label">Scoring sections</span><strong id="category-count">0</strong></div>
+      </article>
+      <article class="summary-card summary-leader">
+        <span class="summary-icon icon-gold" aria-hidden="true">★</span>
+        <div><span class="summary-label">Current leader</span><strong id="leader-name">—</strong></div>
+      </article>
+    </section>
+
+    <section class="toolbar" aria-label="Score sheet controls">
+      <div class="toolbar-left">
+        <label for="scoring-mode">Scoring</label>
+        <select id="scoring-mode">
+          <option value="points">Points · highest score wins</option>
+          <option value="penalties">Penalties · lowest score wins</option>
+        </select>
+        <label for="score-entry-mode">Score entry</label>
+        <select id="score-entry-mode" disabled>
+          <option value="points">Points by part</option>
+          <option value="checkoffs">Section check-offs</option>
+        </select>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <button class="button button-soft edit-only" id="add-competitor" type="button"><span aria-hidden="true">＋</span> Add competitor</button>
+        <button class="button button-soft edit-only" id="add-category" type="button"><span aria-hidden="true">＋</span> Add section</button>
+        <button class="button button-soft edit-only" id="add-field" type="button"><span aria-hidden="true">＋</span> Add info field</button>
+        <button class="button button-soft history-button" id="undo-button" type="button" disabled>↶ Undo</button>
+        <button class="button button-soft history-button" id="redo-button" type="button" disabled>↷ Redo</button>
+      </div>
+      <div class="export-actions">
+        <button class="button button-outline export-button" id="export-button" type="button">↓ <span>Export CSV</span></button>
+        <button class="button button-outline export-button" id="export-excel-button" type="button">↓ <span>Export Excel</span></button>
+      </div>
+    </section>
+
+    <section class="sheet-panel" aria-label="Competitor score sheet">
+      <div class="sheet-heading">
+        <div>
+          <h2>Competitor scores</h2>
+          <p>Click a competitor to open their score sheet and enter scores by section.</p>
+        </div>
+        <div class="sheet-heading-actions">
+          <span class="edit-hint"><span aria-hidden="true">↗</span> Select a competitor for their score sheet</span>
+          <button class="button button-soft" id="print-all-button" type="button" disabled>Print all score sheets</button>
+        </div>
+      </div>
+      <div class="roster-filters" aria-label="Filter competitors">
+        <label for="truck-filter">Truck / Unit</label>
+        <select id="truck-filter" aria-label="Filter by truck or unit">
+          <option value="">All trucks / units</option>
+        </select>
+        <label for="location-filter">Location</label>
+        <select id="location-filter" aria-label="Filter by location">
+          <option value="">All locations</option>
+        </select>
+        <button class="button button-soft" id="clear-roster-filters" type="button" disabled>Clear filters</button>
+      </div>
+      <div class="table-scroll">
+        <table id="score-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span class="empty-icon" aria-hidden="true">♙</span>
+        <strong>Your score sheet is ready</strong>
+        <p>Add your first competitor to start recording scores.</p>
+        <button class="button button-primary" id="empty-add-competitor" type="button">＋ Add first competitor</button>
+      </div>
+      <footer class="sheet-footer">
+        <span id="footer-count">Showing 0 competitors</span>
+        <span>Scores save automatically on this device</span>
+      </footer>
+    </section>
+
+    <p class="page-note">Your score sheet is saved privately in this browser. Export a CSV to share or keep a copy.</p>
+  </main>
+  <dialog id="competitor-dialog" class="competitor-dialog" aria-labelledby="dialog-competitor-name">
+    <div class="competitor-sheet">
+      <header class="competitor-sheet-header">
+        <div>
+          <p class="eyebrow">INDIVIDUAL SCORE SHEET</p>
+          <h2 id="dialog-competitor-name">Competitor</h2>
+          <p class="dialog-subtitle">Enter scores by part. Section subtotals and the overall score update automatically.</p>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-soft edit-only" id="add-section-score-button" type="button">＋ Add section</button>
+          <button class="button button-primary" id="edit-mode-score-button" type="button" aria-pressed="false">Edit score sheet</button>
+          <button class="button button-soft history-button" id="undo-score-button" type="button" disabled>↶ Undo</button>
+          <button class="button button-soft history-button" id="redo-score-button" type="button" disabled>↷ Redo</button>
+          <label class="print-layout-wrap" for="print-layout">Print layout
+            <select id="print-layout">
+              <option value="one-page">Fit on one page</option>
+              <option value="front-back">Front and back (2 pages)</option>
+            </select>
+          </label>
+          <button class="button button-outline" id="print-competitor" type="button">Print score sheet</button>
+          <button class="button button-soft" id="close-competitor" type="button">Close</button>
+        </div>
+      </header>
+      <div class="competitor-profile" id="competitor-profile"></div>
+      <div class="score-sections" id="competitor-sections"></div>
+      <footer class="competitor-sheet-footer">
+        <span id="dialog-rank"></span>
+        <span>Overall score <strong id="dialog-total">0</strong></span>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="add-competitor-dialog" class="add-competitor-dialog" aria-labelledby="add-competitor-title">
+    <form id="add-competitor-form">
+      <h2 id="add-competitor-title">Add competitor</h2>
+      <p id="add-competitor-note"></p>
+      <div id="add-competitor-fields" class="add-competitor-fields"></div>
+      <div class="add-competitor-actions">
+        <button class="button button-soft" id="cancel-add-competitor" type="button">Cancel</button>
+        <button class="button button-primary" type="submit">Add to list</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="all-sheets-print" aria-hidden="true" hidden></div>
+  <script>window.SCORECARD_PHONE_APP = true;</script>
+  <script src="app.js"></script>
+</body>
+</html>
