@@ -955,7 +955,42 @@
     return [text];
   }
 
+  // Puts the blank scorecards that come with the phone app into the list, once each.
+  // Cards already on the phone are never replaced, and ones the user deletes stay deleted.
+  function addStarterCards() {
+    var key = LIBRARY_KEY + "-starters";
+    var added;
+    try { added = JSON.parse(localStorage.getItem(key)) || []; } catch (error) { added = []; }
+    var firstUse = !library.entries.length && !activeLibraryId && !state.competitors.length;
+    var previousEntries = library.entries;
+    var fresh = (window.SCORECARD_STARTER_CARDS || []).filter(function (card) {
+      return added.indexOf(card.id) < 0 && !findLibraryEntry(card.id) && isScorecardState(card.state);
+    });
+    if (!fresh.length) return;
+    library.entries = previousEntries.slice();
+    fresh.forEach(function (card) {
+      library.entries.push({ id: card.id, title: uniqueLibraryTitle(card.title), state: structuredClone(card.state), history: { undo: [], redo: [] }, updatedAt: card.updatedAt });
+    });
+    if (firstUse) {
+      var newest = library.entries.slice().sort(function (a, b) { return b.title.localeCompare(a.title, undefined, { numeric: true }); })[0];
+      activeLibraryId = newest.id;
+      library.activeId = newest.id;
+      state = Object.assign(structuredClone(DEFAULTS), structuredClone(newest.state));
+      undoStack = [];
+      redoStack = [];
+    }
+    if (!writeLibrary()) {
+      library.entries = previousEntries;
+      if (firstUse) activeLibraryId = library.activeId = null;
+      return;
+    }
+    localStorage.setItem(key, JSON.stringify(added.concat(fresh.map(function (card) { return card.id; }))));
+    if (firstUse) persist();
+    render();
+  }
+
   async function startPhoneApp() {
+    addStarterCards();
     document.getElementById("scorecard-folder-button").hidden = true;
     setFileStatus("Saved on this phone. Getting ready to work without internet…", false);
     if (!window.isSecureContext) {
