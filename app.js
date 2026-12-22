@@ -183,7 +183,11 @@
   var currentCompetitorId = null;
   var editMode = false;
   // Phones and tablets are for scoring. Changing the card itself is done on a computer.
-  var canEdit = !window.SCORECARD_PHONE_APP && !window.matchMedia("(pointer: coarse)").matches;
+  // Goes by the kind of device: a computer can always edit, even with a touch screen or on the phone app's website.
+  var isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    // iPads say they are a Mac, and Android tablets often say they are plain Linux.
+    (/Macintosh|X11; Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && window.matchMedia("(pointer: coarse)").matches);
+  var canEdit = !isMobileDevice;
   document.body.classList.toggle("phone-view", !canEdit);
   var saveTimer = null;
   var lastCheckpointKey = null;
