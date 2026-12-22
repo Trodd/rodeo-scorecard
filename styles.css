@@ -319,22 +319,72 @@ body.edit-mode .edit-only { display: inline-flex !important; }
 .add-competitor-fields { display: grid; gap: 9px; }
 .add-competitor-fields .detail-input { width: 100%; font-size: 14px; }
 .add-competitor-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
-@media screen and (max-width: 760px) and (pointer: coarse) {
-  .button { min-height: 42px; font-size: 13px; }
-  .scorecard-library-copy > span, .scorecard-library-status, .checklist-instructions { font-size: 12px; }
-  .toolbar select, .scorecard-library-controls select, .roster-filters select { min-height: 42px; font-size: 16px; }
-  .detail-input, .add-competitor-fields .detail-input { font-size: 16px; }
-  .pretrip-checklist-group-heading h3 { font-size: 14px; }
-  .pretrip-checklist-items { gap: 0; }
-  .pretrip-checklist-item { min-height: 42px; align-items: center; gap: 11px; font-size: 14px; }
-  .pretrip-checklist-item input[type="checkbox"] { width: 24px; height: 24px; flex: 0 0 24px; }
-  .score-section-footer { font-size: 13px; }
-  .score-section-footer strong { font-size: 17px; }
+/* Phones: nothing smaller than 14px, and everything tappable is finger sized. */
+@media screen and (max-width: 1000px) and (pointer: coarse) {
+  .button, .button.button-part { min-height: 48px; padding: 9px 14px; font-size: 16px; }
+  .remove-button { width: 42px; height: 42px; font-size: 22px; }
+  .eyebrow { font-size: 14px; }
+  .intro-copy { font-size: 17px; line-height: 1.45; }
+  .event-name-wrap { width: 100%; }
+  .event-name-wrap label { font-size: 14px; }
+  .event-name-input { min-height: 48px; font-size: 17px; }
+  .scorecard-library-copy strong { font-size: 19px; }
+  .scorecard-library-copy > span, .scorecard-library-status, .scorecard-library-status.is-problem { font-size: 15px; line-height: 1.45; }
+  .scorecard-library-controls label, .toolbar-left > label, .roster-filters label { font-size: 16px; }
+  .toolbar select, .toolbar #score-entry-mode, .scorecard-library-controls select, .roster-filters select, #print-layout { width: 100%; max-width: none; min-height: 48px; font-size: 17px; }
+  .toolbar-left > label, .roster-filters label { width: 100%; min-width: 0; }
+  .toolbar .toolbar-left > select, .roster-filters select { flex: 1 1 100%; }
+  .roster-filters { flex-wrap: wrap; }
+  .summary-label { font-size: 15px; }
+  .summary-card strong { font-size: 22px; }
+  .sheet-heading { flex-wrap: wrap; gap: 12px; }
+  .sheet-heading h2 { font-size: 21px; }
+  .sheet-heading p { font-size: 15px; line-height: 1.4; }
+  th, th .head-edit { font-size: 14px; }
+  td, .competitor-row td, .competitor-row .subtotal-cell { font-size: 17px; }
+  .competitor-row .total-cell { font-size: 19px; }
+  .name-link { min-height: 46px; font-size: 18px; text-align: left; }
+  .sheet-footer { min-height: 48px; padding: 8px 14px; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+  .page-note { font-size: 14px; line-height: 1.45; }
   .competitor-sheet { max-height: 100dvh; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
-  .topbar .button { padding: 7px 8px; font-size: 12px; }
-  .topbar-right { gap: 7px; }
-  .topbar .brand { gap: 7px; font-size: 13px; }
+  .competitor-sheet-header h2 { font-size: 26px; }
+  .dialog-subtitle { font-size: 16px; line-height: 1.4; }
+  .competitor-sheet-header { flex-direction: column; gap: 12px; }
+  .dialog-actions { flex-wrap: wrap; }
+  .edit-hint { display: none; }
+  .saved-status { font-size: 0; }
+  .print-layout-wrap { width: 100%; font-size: 15px; }
+  .competitor-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-field > span, .profile-field .detail-label { font-size: 14px; }
+  .profile-field > .profile-value { font-size: 18px; overflow-wrap: anywhere; }
+  .detail-input, .add-competitor-fields .detail-input, .detail-max .detail-input, .detail-score .detail-input, .section-preset .detail-input { min-height: 46px; font-size: 18px; }
+  .score-sections { grid-template-columns: minmax(0, 1fr); }
+  .section-name-label, .section-name-input, .head-edit.section-name-input { max-width: none; font-size: 19px; }
+  .section-preset, .detail-max, .detail-score, .detail-part-name { font-size: 15px; }
+  .section-actions { flex-wrap: wrap; }
+  .section-drag { width: 42px; height: 42px; font-size: 24px; }
+  .section-move .remove-button { width: 42px; }
+  .checklist-instructions { font-size: 16px; line-height: 1.4; }
+  .pretrip-checklist-group-heading { flex-wrap: wrap; }
+  .pretrip-checklist-group-heading h3 { font-size: 18px; }
+  .pretrip-checklist-group-heading small { font-size: 15px; }
+  .pretrip-checklist-items { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pretrip-checklist-item, .checkoff-option { min-height: 52px; align-items: center; gap: 14px; font-size: 18px; line-height: 1.3; }
+  .checkoff-points { font-size: 16px; }
+  .pretrip-checklist-item input[type="checkbox"], .checkoff-option input[type="checkbox"] { width: 30px; height: 30px; flex: 0 0 30px; }
+  .edit-mode .pretrip-checklist-item { gap: 7px; }
+  .item-points-input { width: 74px; flex: 0 0 74px; }
+  .pretrip-checklist-item .remove-button { flex: 0 0 42px; }
+  .score-section-footer { min-height: 48px; font-size: 16px; }
+  .score-section-footer strong { font-size: 22px; }
+  .competitor-sheet-footer, .competitor-sheet-footer span { font-size: 17px; }
+  .competitor-sheet-footer strong { font-size: 28px; }
+  .add-competitor-dialog h2 { font-size: 24px; }
+  .add-competitor-dialog p { font-size: 16px; }
+  .topbar .button { min-height: 44px; padding: 7px 9px; font-size: 14px; }
+  .topbar-right { gap: 8px; }
+  .topbar .brand { gap: 7px; font-size: 15px; }
   .topbar .brand > span:last-child { display: grid; line-height: 1.15; }
-  .topbar .brand-light { margin-left: 0; }
-  .topbar { height: calc(60px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+  .topbar .brand-light { margin-left: 0; font-size: 14px; }
+  .topbar { height: calc(64px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0; }
 }
