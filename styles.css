@@ -120,8 +120,6 @@ tbody tr:hover { background: #fbfcfb; }
 .competitor-sheet-header h2 { margin: 0 0 5px; font-family: Manrope, sans-serif; font-size: 23px; letter-spacing: -.5px; }
 .dialog-subtitle { margin: 0; color: var(--muted); font-size: 11px; }
 .dialog-actions { display: flex; gap: 8px; }
-.print-layout-wrap { display: inline-flex; align-items: center; gap: 5px; color: #78827b; font-size: 9px; white-space: nowrap; }
-.print-layout-wrap select { max-width: 150px; padding: 7px 20px 7px 7px; border: 1px solid #e6eae6; border-radius: 6px; color: #35433a; background: white; font-size: 9px; }
 .history-button { color: #34443a; }
 .competitor-sheet .button-outline { color: #35433a; }
 .competitor-profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 17px; }
@@ -320,6 +318,10 @@ body.edit-mode .edit-only { display: inline-flex !important; }
 .add-competitor-fields .detail-input { width: 100%; font-size: 14px; }
 .add-competitor-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
 .phone-close-bar { display: none; }
+body:not(.edit-mode) .history-button { display: none; }
+.print-choices { display: grid; gap: 10px; }
+.print-choices .button { min-height: 48px; flex-direction: column; gap: 3px; font-size: 15px; white-space: normal; }
+.print-choices small { font-size: 12px; font-weight: 500; }
 /* Phones: nothing smaller than 14px, and everything tappable is finger sized. */
 @media screen and (max-width: 1000px) and (pointer: coarse) {
   .button, .button.button-part { min-height: 48px; padding: 9px 14px; font-size: 16px; }
@@ -332,7 +334,7 @@ body.edit-mode .edit-only { display: inline-flex !important; }
   .scorecard-library-copy strong { font-size: 19px; }
   .scorecard-library-copy > span, .scorecard-library-status, .scorecard-library-status.is-problem { font-size: 15px; line-height: 1.45; }
   .scorecard-library-controls label, .toolbar-left > label, .roster-filters label { font-size: 16px; }
-  .toolbar select, .toolbar #score-entry-mode, .scorecard-library-controls select, .roster-filters select, #print-layout { width: 100%; max-width: none; min-height: 48px; font-size: 17px; }
+  .toolbar select, .toolbar #score-entry-mode, .scorecard-library-controls select, .roster-filters select { width: 100%; max-width: none; min-height: 48px; font-size: 17px; }
   .toolbar-left > label, .roster-filters label { width: 100%; min-width: 0; }
   .toolbar .toolbar-left > select, .roster-filters select { flex: 1 1 100%; }
   .roster-filters { flex-wrap: wrap; }
@@ -360,7 +362,8 @@ body.edit-mode .edit-only { display: inline-flex !important; }
   .dialog-actions { flex-wrap: wrap; }
   .edit-hint { display: none; }
   .saved-status { font-size: 0; }
-  .print-layout-wrap { width: 100%; font-size: 15px; }
+  .print-choices .button { min-height: 60px; font-size: 19px; }
+  .print-choices small { font-size: 15px; }
   .competitor-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-field > span, .profile-field .detail-label { font-size: 14px; }
   .profile-field > .profile-value { font-size: 18px; overflow-wrap: anywhere; }

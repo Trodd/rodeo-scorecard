@@ -360,27 +360,26 @@
     var undoEntry = undoStack[undoStack.length - 1];
     var redoEntry = redoStack[redoStack.length - 1];
     var undoLabel = undoEntry
-      ? (editMode || undoEntry.label === "Changed score" ? "Undo: " : "Edit score sheet to undo: ") + undoEntry.label
+      ? "Undo: " + undoEntry.label
       : "Nothing to undo";
     var redoLabel = redoEntry
-      ? (editMode || redoEntry.label === "Changed score" ? "Redo: " : "Edit score sheet to redo: ") + redoEntry.label
+      ? "Redo: " + redoEntry.label
       : "Nothing to redo";
     ["undo-button", "undo-score-button"].forEach(function (id) {
       var button = document.getElementById(id);
-      button.disabled = !undoEntry || (!editMode && undoEntry.label !== "Changed score");
+      button.disabled = !undoEntry || !editMode;
       button.title = undoLabel;
     });
     ["redo-button", "redo-score-button"].forEach(function (id) {
       var button = document.getElementById(id);
-      button.disabled = !redoEntry || (!editMode && redoEntry.label !== "Changed score");
+      button.disabled = !redoEntry || !editMode;
       button.title = redoLabel;
     });
   }
 
   function undo() {
-    if (!undoStack.length) return;
+    if (!editMode || !undoStack.length) return;
     var entry = undoStack[undoStack.length - 1];
-    if (!editMode && entry.label !== "Changed score") return;
     undoStack.pop();
     redoStack.push({ state: structuredClone(state), label: entry.label });
     state = structuredClone(entry.state);
@@ -390,9 +389,8 @@
   }
 
   function redo() {
-    if (!redoStack.length) return;
+    if (!editMode || !redoStack.length) return;
     var entry = redoStack[redoStack.length - 1];
-    if (!editMode && entry.label !== "Changed score") return;
     redoStack.pop();
     undoStack.push({ state: structuredClone(state), label: entry.label });
     if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
@@ -1832,12 +1830,21 @@
     document.body.classList.add("print-all-sheets", "print-competitor");
     window.print();
   });
-  document.getElementById("print-competitor").addEventListener("click", function () {
+  var printDialog = document.getElementById("print-dialog");
+  document.getElementById("print-competitor").addEventListener("click", function () { printDialog.showModal(); });
+  document.getElementById("cancel-print").addEventListener("click", function () { printDialog.close(); });
+  printDialog.addEventListener("click", function (event) {
+    var choice = event.target.closest("[data-print-sides]");
+    if (!choice) return;
+    printDialog.close();
+    printCompetitorSheet(choice.dataset.printSides === "double");
+  });
+  function printCompetitorSheet(doubleSided) {
     document.body.classList.add("print-competitor");
-    document.body.classList.toggle("print-front-back", document.getElementById("print-layout").value === "front-back");
+    document.body.classList.toggle("print-front-back", doubleSided);
     competitorDialog.close();
     window.print();
-  });
+  }
   window.addEventListener("afterprint", function () {
     var printingAll = document.body.classList.contains("print-all-sheets");
     var reopenCompetitor = !printingAll && document.body.classList.contains("print-competitor") && currentCompetitorId;
