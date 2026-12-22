@@ -730,7 +730,9 @@
 
   // ---- Scorecard files: one JSON file per saved scorecard in the "saves" folder ----
 
-  function setFileStatus(message, isProblem) {
+  // Problems and install steps show all the time; ordinary status shows only while editing.
+  function setFileStatus(message, isProblem, alwaysShow) {
+    document.getElementById("app-notice").classList.toggle("is-needed", Boolean(isProblem || alwaysShow));
     var status = document.getElementById("scorecard-files-status");
     status.textContent = message;
     status.classList.toggle("is-problem", Boolean(isProblem));
@@ -990,7 +992,8 @@
   async function startPhoneApp() {
     addStarterCards();
     document.getElementById("scorecard-folder-button").hidden = true;
-    setFileStatus("Saved on this phone. Getting ready to work without internet…", false);
+    var installed = window.matchMedia("(display-mode: standalone)").matches || Boolean(navigator.standalone);
+    setFileStatus("Saved on this phone. Getting ready to work without internet…", false, !installed);
     if (!window.isSecureContext) {
       setFileStatus("Scorecards are saved on this phone. This address cannot install the app, so you need the computer and Wi-Fi to open it. If Wi-Fi drops, keep this page open and do not refresh it.", true);
       return;
@@ -1009,9 +1012,8 @@
       if (!navigator.serviceWorker) throw new Error("This browser cannot keep the app for offline use.");
       await navigator.serviceWorker.register("sw.js");
       await navigator.serviceWorker.ready;
-      var installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
       setFileStatus("Ready to use without internet. Scorecards are saved on this phone only." +
-        (installed ? "" : " On iPhone: tap Share, then Add to Home Screen. On Android: tap Install app, or the ⋮ menu, then Add to Home screen."), false);
+        (installed ? "" : " On iPhone: tap Share, then Add to Home Screen. On Android: tap Install app, or the ⋮ menu, then Add to Home screen."), false, !installed);
     } catch (error) {
       console.error("Could not prepare offline use.", error);
       setFileStatus("Not ready for offline use yet. Open this page again with an internet connection.", true);
