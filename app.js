@@ -182,6 +182,9 @@
   var addCompetitorDialog = document.getElementById("add-competitor-dialog");
   var currentCompetitorId = null;
   var editMode = false;
+  // Phones and tablets are for scoring. Changing the card itself is done on a computer.
+  var canEdit = !window.SCORECARD_PHONE_APP && !window.matchMedia("(pointer: coarse)").matches;
+  document.body.classList.toggle("phone-view", !canEdit);
   var saveTimer = null;
   var lastCheckpointKey = null;
   var lastCheckpointAt = 0;
@@ -192,6 +195,7 @@
   var folderFileNames = new Set();
   var scorecardFiles = {};
   var writtenSignatures = {};
+  var seenCards = {}; // The version of each card this page last shared with the computer.
   var fileQueue = Promise.resolve();
 
   function makeId() {
@@ -208,7 +212,7 @@
   }
 
   function toggleEditMode() {
-    editMode = !editMode;
+    editMode = canEdit && !editMode;
     render();
   }
 
@@ -413,6 +417,8 @@
   }
 
   function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
@@ -447,6 +453,10 @@
     document.getElementById("save-status").innerHTML = '<span class="status-dot"></span> Saved on this device';
     updateHistoryButtons();
     renderLibraryControls();
+    if (isPhoneApp && phoneSync.address) {
+      showPhoneSync();
+      syncPhoneSoon();
+    }
     return true;
   }
 
@@ -817,16 +827,293 @@
     return entry.updatedAt + "|" + entry.title;
   }
 
+  function scorecardFileText(card) {
+    return JSON.stringify({ format: SCORECARD_FILE_FORMAT, version: 1, id: card.id, title: card.title, updatedAt: card.updatedAt, state: card.state }, null, 2);
+  }
+
+  function rememberSeenCards() {
+    try { localStorage.setItem(LIBRARY_KEY + "-seen", JSON.stringify(seenCards)); } catch (error) { console.warn("Could not remember the shared scorecards.", error); }
+  }
+
+  // Saves through the computer. Drivers and scores sent by a phone in the meantime are kept.
+  async function writeServerCard(entry) {
+    for (var attempt = 0; attempt < 5; attempt += 1) {
+      var signature = fileSignature(entry);
+      var ours = stableText(entry.state);
+      var card = { id: entry.id, title: entry.title, updatedAt: entry.updatedAt, state: JSON.parse(ours) };
+      var previousName = scorecardFiles[entry.id];
+      var name = scorecardFileName(entry);
+      var version = "none";
+      var current = null;
+      if (previousName) {
+        var response = await fetch("/api/saves/" + encodeURIComponent(previousName), { headers: { "X-Scorecard": "1" } });
+        if (!response.ok && response.status !== 404) throw new Error("The saves folder could not be reached (" + response.status + ").");
+        if (response.ok) {
+          version = response.headers.get("X-Version") || "none";
+          current = parseScorecardFile(await response.text());
+        }
+      }
+      var seen = seenCards[entry.id];
+      if (current && seen && (seen.behind || current.updatedAt !== seen.updatedAt)) {
+        card.state = mergeChanges(JSON.parse(seen.text), current.state, card.state);
+        card.updatedAt = Math.max(Date.now(), current.updatedAt + 1, entry.updatedAt + 1);
+      }
+      var sameFile = Boolean(previousName) && previousName.toLowerCase() === name.toLowerCase();
+      var saved = await fetch("/api/saves/" + encodeURIComponent(name), {
+        method: "PUT", headers: { "X-Scorecard": "1", "X-If-Version": sameFile ? version : "none" }, body: scorecardFileText(card)
+      });
+      if (saved.status === 409) {
+        if (!sameFile) folderFileNames.add(name.toLowerCase());
+        continue;
+      }
+      if (!saved.ok) throw new Error("The saves folder could not be reached (" + saved.status + ").");
+      folderFileNames.add(name.toLowerCase());
+      scorecardFiles[entry.id] = name;
+      writtenSignatures[entry.id] = signature;
+      // "behind" means the file now has more in it than this page shows; the next check brings that in.
+      seenCards[entry.id] = { updatedAt: card.updatedAt, text: ours, behind: stableText(card.state) !== ours };
+      rememberSeenCards();
+      if (previousName && !sameFile) {
+        await scorecardFolder.removeEntry(previousName);
+        folderFileNames.delete(previousName.toLowerCase());
+      }
+      return;
+    }
+    throw new Error("The scorecard kept changing while it was being saved.");
+  }
+
+  // Works out what to take from the files on the computer, keeping changes made on this page.
+  function takeServerCards(found) {
+    if (state && activeLibraryId) persist();
+    var merge = { cards: {} };
+    Object.keys(found.cards).forEach(function (id) {
+      var file = found.cards[id];
+      var entry = findLibraryEntry(id);
+      var seen = seenCards[id];
+      var fileText = stableText(file.card.state);
+      var fileUpdatedAt = file.card.updatedAt;
+      scorecardFiles[id] = file.name;
+      if (entry && seen && !seen.behind && fileUpdatedAt === seen.updatedAt) {
+        if (stableText(entry.state) === seen.text && entry.title === file.card.title && !file.card.locationFieldAdded) writtenSignatures[id] = fileSignature(entry);
+        return;
+      }
+      var card = file.card;
+      var needsWriting = Boolean(card.locationFieldAdded);
+      if (entry && seen) {
+        if (stableText(entry.state) !== seen.text) {
+          card = { id: id, title: entry.title, state: mergeChanges(JSON.parse(seen.text), card.state, structuredClone(entry.state)), updatedAt: Math.max(Date.now(), fileUpdatedAt + 1, entry.updatedAt + 1) };
+          needsWriting = true;
+        } else if (card.updatedAt <= entry.updatedAt) card = Object.assign({}, card, { updatedAt: entry.updatedAt + 1 });
+      }
+      merge.cards[id] = { name: file.name, card: card };
+      if (needsWriting) delete writtenSignatures[id];
+      else writtenSignatures[id] = fileSignature(card);
+      seenCards[id] = { updatedAt: fileUpdatedAt, text: fileText, behind: false };
+    });
+    mergeScorecardFiles(merge);
+    rememberSeenCards();
+    return Object.keys(merge.cards).length;
+  }
+
+  // Shows scores sent by phones without reloading, but never while someone is typing or has a scorecard open.
+  var lastServerChanges = null;
+  function checkServerForScores() {
+    var isBusy = function () {
+      return document.hidden || document.querySelector("dialog[open]") || saveTimer || document.querySelector("input:focus:not([type=checkbox]), textarea:focus");
+    };
+    if (!scorecardFolder || isBusy()) return;
+    fileQueue = fileQueue.then(async function () {
+      try {
+        var response = await fetch("/api/changes", { headers: { "X-Scorecard": "1" } });
+        if (!response.ok) return;
+        var changes = await response.text();
+        if (changes === lastServerChanges) return;
+        var found = await readScorecardFolder(serverSavesFolder);
+        if (!scorecardFolder || isBusy()) return;
+        found.names.forEach(function (name) { folderFileNames.add(name); });
+        lastServerChanges = changes;
+        if (takeServerCards(found)) render();
+      } catch (error) {
+        console.warn("Could not check for new scores.", error);
+      }
+    });
+  }
+  function watchServerForScores() {
+    setInterval(checkServerForScores, 5000);
+    window.addEventListener("focus", checkServerForScores);
+  }
+
+  // ---- Sending scores from the phone app to the computer ----
+  var SYNC_KEY = LIBRARY_KEY + "-sync";
+  var phoneSync = { address: "", sent: {}, at: 0 };
+  var phoneSyncTimer = null;
+  var phoneSyncRunning = false;
+  var phoneSyncAgain = false;
+  var phoneReadyText = "";
+  if (isPhoneApp) {
+    try { phoneSync = Object.assign(phoneSync, JSON.parse(localStorage.getItem(SYNC_KEY)) || {}); } catch (error) { console.warn("Could not read the sync settings.", error); }
+    // Opened from the computer itself: the address is already known.
+    if (location.protocol === "http:") phoneSync.address = location.host;
+  }
+
+  function driversToSend() {
+    var waiting = [];
+    library.entries.forEach(function (entry) {
+      var sent = phoneSync.sent[entry.id] || {};
+      entry.state.competitors.forEach(function (driver) {
+        if (sent[driver.id] !== stableText(driver)) waiting.push({ entry: entry, driver: driver });
+      });
+    });
+    return waiting;
+  }
+
+  function showPhoneSync(problem) {
+    var waiting = driversToSend().length;
+    var count = waiting + (waiting === 1 ? " driver" : " drivers");
+    var text = "";
+    if (phoneSync.address) {
+      if (waiting) text = count + " waiting to be sent to the computer." + (problem ? " " + problem : "");
+      else if (phoneSync.at) text = "Everything is on the computer. Last sent " + new Date(phoneSync.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ".";
+      else if (problem) text = problem;
+      document.getElementById("save-status").innerHTML = '<span class="status-dot"' + (waiting ? ' style="background:#e5a84c"' : "") + "></span> " + (waiting ? "Saved on this phone · " + count + " to send" : phoneSync.at ? "Sent to the computer" : "Saved on this phone");
+    }
+    document.getElementById("scorecard-files-status").textContent = [phoneReadyText, text].filter(Boolean).join(" ");
+  }
+
+  // Puts one phone driver into the computer's copy of the card.
+  function addPhoneDriver(cardState, entry, driver, fileIsNewer) {
+    var sent = phoneSync.sent[entry.id] && phoneSync.sent[entry.id][driver.id];
+    var index = cardState.competitors.findIndex(function (item) { return item.id === driver.id; });
+    var ours = structuredClone(driver);
+    if (index < 0) cardState.competitors.push(ours);
+    else {
+      var theirs = cardState.competitors[index];
+      cardState.competitors[index] = mergeChanges(sent ? JSON.parse(sent) : fileIsNewer ? ours : theirs, theirs, ours);
+    }
+  }
+
+  async function sendToComputer(wait) {
+    var url = "http://" + phoneSync.address + "/api/saves";
+    var request = async function (path, options) {
+      var stop = new AbortController();
+      var timer = setTimeout(function () { stop.abort(); }, wait);
+      try { return await fetch(url + path, Object.assign({ headers: { "X-Scorecard": "1" }, cache: "no-store", signal: stop.signal }, options)); }
+      finally { clearTimeout(timer); }
+    };
+    for (var attempt = 0; attempt < 5; attempt += 1) {
+      var waiting = driversToSend();
+      var response = await request("");
+      if (!response.ok) throw new Error("The computer answered " + response.status);
+      var files = await response.json();
+      var retry = false;
+      var ids = Array.from(new Set(waiting.map(function (item) { return item.entry.id; })));
+      for (var index = 0; index < ids.length; index += 1) {
+        var id = ids[index];
+        var entry = findLibraryEntry(id);
+        if (!entry) continue;
+        var drivers = structuredClone(entry.state.competitors).filter(function (driver) { return (phoneSync.sent[id] || {})[driver.id] !== stableText(driver); });
+        var match = null;
+        files.forEach(function (file) {
+          var card = file.kind === "file" && file.text ? parseScorecardFile(file.text) : null;
+          if (card && card.id === id && (!match || match.card.updatedAt < card.updatedAt)) match = { name: file.name, version: file.version, card: card };
+        });
+        var card;
+        var name;
+        if (match) {
+          name = match.name;
+          card = { id: id, title: match.card.title, state: match.card.state, updatedAt: Math.max(Date.now(), match.card.updatedAt + 1) };
+          drivers.forEach(function (driver) { addPhoneDriver(card.state, entry, driver, match.card.updatedAt > entry.updatedAt); });
+        } else {
+          card = { id: id, title: entry.title, state: structuredClone(entry.state), updatedAt: Math.max(Date.now(), entry.updatedAt) };
+          drivers = structuredClone(entry.state.competitors);
+          var base = (entry.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").slice(0, 100).trim() || "Scorecard").replace(/^\./, "_");
+          var used = files.map(function (file) { return file.name.toLowerCase(); });
+          name = base + ".json";
+          for (var suffix = 2; used.indexOf(name.toLowerCase()) >= 0; suffix += 1) name = base + " (" + suffix + ").json";
+          files.push({ name: name, kind: "file", text: "" });
+        }
+        var saved = await request("/" + encodeURIComponent(name), { method: "PUT", headers: { "X-Scorecard": "1", "X-If-Version": match ? match.version : "none" }, body: scorecardFileText(card) });
+        if (saved.status === 409) { retry = true; continue; }
+        if (!saved.ok) throw new Error("The computer answered " + saved.status);
+        if (!phoneSync.sent[id]) phoneSync.sent[id] = {};
+        drivers.forEach(function (driver) { phoneSync.sent[id][driver.id] = stableText(driver); });
+        phoneSync.at = Date.now();
+        localStorage.setItem(SYNC_KEY, JSON.stringify(phoneSync));
+      }
+      if (!retry) return;
+    }
+    throw new Error("The scorecards kept changing on the computer");
+  }
+
+  async function syncPhone(askedByUser) {
+    if (!phoneSync.address) return false;
+    if (phoneSyncRunning) { phoneSyncAgain = true; return false; }
+    if (!askedByUser && !driversToSend().length) { showPhoneSync(); return true; }
+    phoneSyncRunning = true;
+    var worked = false;
+    try {
+      // The first time, the phone may be asking for permission, so give the user time to answer.
+      await sendToComputer(phoneSync.at && !askedByUser ? 10000 : 60000);
+      worked = true;
+      showPhoneSync();
+    } catch (error) {
+      console.warn("Could not reach the computer.", error);
+      showPhoneSync("They will be sent when this app is open on the same Wi-Fi as the computer.");
+    } finally {
+      phoneSyncRunning = false;
+      if (phoneSyncAgain) { phoneSyncAgain = false; syncPhoneSoon(); }
+    }
+    return worked;
+  }
+
+  function syncPhoneSoon() {
+    if (!phoneSync.address) return;
+    clearTimeout(phoneSyncTimer);
+    phoneSyncTimer = setTimeout(function () { syncPhone(false); }, 2000);
+  }
+
+  function startPhoneSync() {
+    var button = document.getElementById("sync-button");
+    button.hidden = false;
+    button.addEventListener("click", async function () {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persist(); }
+      if (!activeLibraryId && state.competitors.length && !saveCurrentToLibrary(uniqueLibraryTitle(state.eventName || "Current scorecard"))) return;
+      button.disabled = true;
+      try {
+        var tried = false;
+        while (true) {
+          if (!phoneSync.address || tried) {
+            var typed = window.prompt((tried ? "The computer could not be reached. Check that Start Scorecard is running, that this phone is on the same Wi-Fi, and that you allowed local network access.\n\n" : "") +
+              "Type the number shown in the black Start Scorecard window on the computer, for example 192.168.1.20", phoneSync.address);
+            if (typed === null) return;
+            var parts = typed.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").match(/^(\d{1,3}(?:\.\d{1,3}){3})(:\d{1,5})?$/);
+            if (!parts) { window.alert("That does not look right. It should be four numbers with dots, like 192.168.1.20"); continue; }
+            phoneSync.address = parts[1] + (parts[2] || ":8321");
+            localStorage.setItem(SYNC_KEY, JSON.stringify(phoneSync));
+          }
+          button.textContent = "Sending…";
+          if (await syncPhone(true)) {
+            window.alert("Done. The scores on this phone are on the computer. From now on they are sent by themselves whenever this app is open on the same Wi-Fi.");
+            return;
+          }
+          tried = true;
+        }
+      } finally {
+        button.disabled = false;
+        button.textContent = "Sync with computer";
+      }
+    });
+    window.addEventListener("online", syncPhoneSoon);
+    window.addEventListener("focus", syncPhoneSoon);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) syncPhoneSoon(); });
+    setInterval(function () { if (!document.hidden && driversToSend().length) syncPhone(false); }, 30000);
+    syncPhoneSoon();
+  }
+
   async function writeScorecardFile(entry) {
+    if (scorecardFolder === serverSavesFolder) return writeServerCard(entry);
     var signature = fileSignature(entry);
-    var contents = JSON.stringify({
-      format: SCORECARD_FILE_FORMAT,
-      version: 1,
-      id: entry.id,
-      title: entry.title,
-      updatedAt: entry.updatedAt,
-      state: entry.state
-    }, null, 2);
+    var contents = scorecardFileText(entry);
     var name = scorecardFileName(entry);
     var previousName = scorecardFiles[entry.id];
     var handle = await scorecardFolder.getFileHandle(name, { create: true });
@@ -880,6 +1167,51 @@
       delete scorecardFiles[id];
       delete writtenSignatures[id];
     });
+  }
+
+  // The same text for the same content, whatever order it was saved in.
+  function stableText(value) {
+    return JSON.stringify(value, function (key, item) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      var sorted = {};
+      Object.keys(item).sort().forEach(function (name) { sorted[name] = item[name]; });
+      return sorted;
+    });
+  }
+
+  function hasUniqueIds(list) {
+    return Array.isArray(list) && list.every(function (item) { return item && typeof item === "object" && typeof item.id === "string"; }) &&
+      new Set(list.map(function (item) { return item.id; })).size === list.length;
+  }
+
+  // Combines two versions of the same thing. "base" is what both started from, so only real changes count.
+  // If both changed the very same box, "ours" is used.
+  function mergeChanges(base, theirs, ours) {
+    if (ours === undefined) return stableText(theirs) === stableText(base) ? undefined : theirs;
+    if (theirs === undefined) return stableText(ours) === stableText(base) ? undefined : ours;
+    var oursText = stableText(ours);
+    if (oursText === stableText(base)) return theirs;
+    if (oursText === stableText(theirs) || stableText(theirs) === stableText(base)) return ours;
+    var isObject = function (value) { return value && typeof value === "object" && !Array.isArray(value); };
+    if (hasUniqueIds(theirs) && hasUniqueIds(ours)) {
+      var baseList = hasUniqueIds(base) ? base : [];
+      var find = function (list, id) { return list.find(function (item) { return item.id === id; }); };
+      var ids = function (list) { return list.map(function (item) { return item.id; }); };
+      var moved = ids(ours).filter(function (id) { return find(baseList, id); }).join("|") !== ids(baseList).filter(function (id) { return find(ours, id); }).join("|");
+      var order = moved ? ids(ours).concat(ids(theirs)) : ids(theirs).concat(ids(ours));
+      return Array.from(new Set(order)).map(function (id) {
+        return mergeChanges(find(baseList, id), find(theirs, id), find(ours, id));
+      }).filter(function (item) { return item !== undefined; });
+    }
+    if (isObject(theirs) && isObject(ours)) {
+      var result = {};
+      Object.keys(Object.assign({}, theirs, ours)).forEach(function (key) {
+        var value = mergeChanges(isObject(base) ? base[key] : undefined, theirs[key], ours[key]);
+        if (value !== undefined) result[key] = value;
+      });
+      return result;
+    }
+    return ours;
   }
 
   function parseScorecardFile(text) {
@@ -992,6 +1324,7 @@
   async function startPhoneApp() {
     addStarterCards();
     document.getElementById("scorecard-folder-button").hidden = true;
+    startPhoneSync();
     var installed = window.matchMedia("(display-mode: standalone)").matches || Boolean(navigator.standalone);
     setFileStatus("Saved on this phone. Getting ready to work without internet…", false, !installed);
     if (!window.isSecureContext) {
@@ -1012,8 +1345,10 @@
       if (!navigator.serviceWorker) throw new Error("This browser cannot keep the app for offline use.");
       await navigator.serviceWorker.register("sw.js");
       await navigator.serviceWorker.ready;
-      setFileStatus("Ready to use without internet. Scorecards are saved on this phone only." +
-        (installed ? "" : " On iPhone: tap Share, then Add to Home Screen. On Android: tap Install app, or the ⋮ menu, then Add to Home screen."), false, !installed);
+      phoneReadyText = "Ready to use without internet. Scorecards are saved on this phone." +
+        (installed ? "" : " On iPhone: tap Share, then Add to Home Screen. On Android: tap Install app, or the ⋮ menu, then Add to Home screen.");
+      setFileStatus(phoneReadyText, false, !installed);
+      showPhoneSync();
     } catch (error) {
       console.error("Could not prepare offline use.", error);
       setFileStatus("Not ready for offline use yet. Open this page again with an internet connection.", true);
@@ -1109,15 +1444,19 @@
     var folder = isScorecardFolder ? parent : await parent.getDirectoryHandle(SCORECARD_FOLDER_NAME, { create: true });
     await fileQueue;
     var found = await readScorecardFolder(folder);
-    mergeScorecardFiles(found);
     folderFileNames = found.names;
     scorecardFiles = {};
     writtenSignatures = {};
-    Object.keys(found.cards).forEach(function (id) {
-      scorecardFiles[id] = found.cards[id].name;
-      if (found.cards[id].card.locationFieldAdded) delete writtenSignatures[id];
-      else writtenSignatures[id] = fileSignature(found.cards[id].card);
-    });
+    if (folder === serverSavesFolder) {
+      try { seenCards = JSON.parse(localStorage.getItem(LIBRARY_KEY + "-seen")) || {}; } catch (error) { seenCards = {}; }
+      takeServerCards(found);
+    } else {
+      mergeScorecardFiles(found);
+      Object.keys(found.cards).forEach(function (id) {
+        scorecardFiles[id] = found.cards[id].name;
+        if (!found.cards[id].card.locationFieldAdded) writtenSignatures[id] = fileSignature(found.cards[id].card);
+      });
+    }
     scorecardFolder = folder;
     scorecardFolderLabel = isScorecardFolder ? parent.name : parent.name + " \\ " + SCORECARD_FOLDER_NAME;
     if (!activeLibraryId && (state.competitors.length || !library.entries.length)) saveCurrentToLibrary(uniqueLibraryTitle(state.eventName || "Current scorecard"));
@@ -2542,5 +2881,8 @@
   }
   if (stateNeedsMigration) persist();
   if (isPhoneApp) startPhoneApp();
-  else restoreScorecardFolder();
+  else {
+    restoreScorecardFolder();
+    if (usesAppServer) watchServerForScores();
+  }
 })();

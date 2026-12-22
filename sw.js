@@ -1,5 +1,5 @@
 // Keeps the whole app on the phone so it opens without internet.
-const CACHE = "rodeo-scorecard-379d06f170f0";
+const CACHE = "rodeo-scorecard-e34850bd6ca3";
 const FILES = ["index.html", "cards.js", "app.js", "styles.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
