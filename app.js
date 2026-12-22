@@ -1272,6 +1272,7 @@
     var competitor = state.competitors.find(function (item) { return item.id === currentCompetitorId; });
     if (!competitor) return;
     document.getElementById("dialog-competitor-name").textContent = competitor.name || "Unnamed competitor";
+    document.getElementById("phone-sheet-name").textContent = competitor.name || "Unnamed competitor";
     document.querySelector(".dialog-subtitle").textContent = state.scoreEntryMode === "checkoffs"
       ? state.instructions || "Check passed checklist items. Sections without checklists use the No scoring errors check-off."
       : "Enter scores by part. Section subtotals and the overall score update automatically.";
@@ -1848,7 +1849,9 @@
     }
     if (reopenCompetitor) competitorDialog.showModal();
   });
-  document.getElementById("close-competitor").addEventListener("click", function () { competitorDialog.close(); });
+  ["close-competitor", "phone-close-competitor"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () { competitorDialog.close(); });
+  });
   competitorDialog.addEventListener("close", function () {
     // The close event arrives late, so the sheet may already be open again (this happens after printing).
     if (competitorDialog.open || document.body.classList.contains("print-competitor")) return;
