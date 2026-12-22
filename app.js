@@ -1050,6 +1050,21 @@
     throw new Error("The scorecards kept changing on the computer");
   }
 
+  // Says why the computer could not be reached, as far as the browser tells us.
+  async function syncProblem() {
+    if (openedFromComputer) return "The computer is not answering. Check that Start Scorecard is still running.";
+    if (!/Chrome\/|SamsungBrowser\//.test(navigator.userAgent)) return "This browser does not allow sending to the computer. Use Chrome on an Android phone, or use Save copy.";
+    var states = [];
+    var names = ["local-network", "local-network-access"];
+    for (var index = 0; index < names.length && navigator.permissions; index += 1) {
+      try { states.push((await navigator.permissions.query({ name: names[index] })).state); } catch (error) { /* This browser does not know that name. */ }
+    }
+    if (states.indexOf("denied") >= 0) return "This phone is blocking it. In Chrome, open this site's settings, tap Permissions, and allow local network access.";
+    if (states.length && states.indexOf("granted") < 0) return "This phone has not been allowed to reach the computer yet. Tap Sync with computer, then tap Allow.";
+    return "No answer from " + phoneSync.address.replace(/:8321$/, "") + ". Check that Start Scorecard is running and shows that same number, and that this phone is not on a guest Wi-Fi.";
+  }
+
+  var phoneSyncProblem = "";
   async function syncPhone(askedByUser) {
     if (!phoneSync.address) return false;
     if (phoneSyncRunning) { phoneSyncAgain = true; return false; }
@@ -1063,7 +1078,8 @@
       showPhoneSync();
     } catch (error) {
       console.warn("Could not reach the computer.", error);
-      showPhoneSync("They will be sent when this app is open on the same Wi-Fi as the computer.");
+      phoneSyncProblem = await syncProblem();
+      showPhoneSync(phoneSyncProblem);
     } finally {
       phoneSyncRunning = false;
       if (phoneSyncAgain) { phoneSyncAgain = false; syncPhoneSoon(); }
@@ -1105,7 +1121,7 @@
             window.alert("The computer could not be reached. The scores are safe on this phone and will be sent when the computer is back.");
             return;
           }
-          changeNumber = window.confirm("The computer could not be reached. Start Scorecard has to be running on it, on the same Wi-Fi as this phone.\n\nThe scores are safe on this phone and will be sent by themselves when the computer is ready.\n\nTap Cancel to leave it like that. Tap OK only if the number (" + phoneSync.address.replace(/:8321$/, "") + ") has changed.");
+          changeNumber = window.confirm("Could not send. " + phoneSyncProblem + "\n\nThe scores are safe on this phone and will be sent by themselves once it works.\n\nTap Cancel to leave it like that. Tap OK only if the number (" + phoneSync.address.replace(/:8321$/, "") + ") has changed.");
           if (!changeNumber) return;
         }
       } finally {
