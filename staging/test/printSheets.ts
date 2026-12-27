@@ -102,7 +102,9 @@ function sheetHtml(detail: ScorecardDetail, competitor: Competitor | null, doubl
     `<p class="rp-subtitle">${esc(subtitle)}</p></div>` +
     `<div class="rp-profile">${profile}</div>`;
   const starts = card.startingScore ? ` (starts at ${esc(scoring.formatScore(card.startingScore))})` : "";
-  const footer = `<div class="rp-total"><span>Rank ${rank ? `#${rank} of ${order.length}` : "____"}</span><span>Overall score${starts} <strong>${total || "______"}</strong></span></div>`;
+  // A blank sheet has no rank to write in; the empty span keeps the overall score on the right.
+  const rankText = competitor ? `Rank ${rank ? `#${rank} of ${order.length}` : "____"}` : "";
+  const footer = `<div class="rp-total"><span>${rankText}</span><span>Overall score${starts} <strong>${total || "______"}</strong></span></div>`;
   const compact = needsCompact(card) ? " rp-compact" : "";
 
   if (!doubleSided) {
@@ -131,7 +133,7 @@ function standingsHtml(detail: ScorecardDetail): string {
       return `<tr>${cells.map((cell, i) => `<td${i === cells.length - 1 ? ' class="rp-strong"' : ""}>${esc(cell)}</td>`).join("")}</tr>`;
     })
     .join("");
-  const mode = `${card.scoringMode === "penalties" ? "Lowest score wins" : "Highest score wins"} · ${order.length} ${(card.competitorLabel || "Driver").toLowerCase()}s · Printed ${esc(new Date().toLocaleString())}`;
+  const mode = `${card.scoringMode === "penalties" ? "Lowest score wins" : "Highest score wins"} · ${order.length} ${(card.competitorLabel || "Driver").toLowerCase()}s`;
   return (
     `<div class="rp-page rp-standings"><div class="rp-head"><p class="rp-eyebrow">Standings</p><h2>${esc(card.title)}</h2><p class="rp-subtitle">${mode}</p></div>` +
     `<table><thead><tr>${head.map((cell) => `<th>${esc(cell)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`
@@ -195,9 +197,15 @@ function cleanup() {
   document.getElementById(PAGE_ID)?.remove();
 }
 
-/** Paper size for this printout: letter, portrait for score sheets and landscape for the standings table. */
-const pageCss = (landscape: boolean) =>
-  `@media print { @page { size: letter ${landscape ? "landscape" : "portrait"}; margin: ${landscape ? ".3in" : ".35in"}; } }`;
+/**
+ * Paper size for this printout: letter, portrait for score sheets and landscape for the standings table.
+ * The paper margin is 0 so the browser leaves off its own header and footer (date, page title, web address);
+ * the white space around the page comes from padding instead, repeated on every page a long table runs onto.
+ */
+const pageCss = (landscape: boolean) => {
+  const edge = landscape ? ".3in" : ".35in";
+  return `@media print { @page { size: letter ${landscape ? "landscape" : "portrait"}; margin: 0; } #${ROOT_ID} .rp-page { padding: ${edge}; box-decoration-break: clone; -webkit-box-decoration-break: clone; } }`;
+};
 
 function printHtml(html: string, landscape = false) {
   cleanup();
