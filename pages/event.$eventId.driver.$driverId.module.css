@@ -1,0 +1,203 @@
+.page {
+  min-height: 100dvh;
+  background: var(--background);
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.menuButton {
+  color: var(--header-foreground);
+}
+
+.menuButton:hover,
+.menuButton:active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--header-foreground);
+}
+
+.dangerItem {
+  color: var(--error);
+}
+
+.info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.info:active {
+  background: var(--muted);
+}
+
+.infoItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.infoLabel {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.infoValue {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructions {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-left: 3px solid var(--primary);
+  background: var(--card);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.totalBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: var(--header);
+  color: var(--header-foreground);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -8px 24px rgba(23, 37, 31, 0.18);
+}
+
+.totalInner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--spacing-3) var(--spacing-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.rankBlock,
+.totalBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.totalBlock {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.totalLabel {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--header-muted);
+}
+
+.rankValue {
+  font-family: var(--font-family-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rankValue small,
+.totalValue small {
+  font-family: var(--font-family-base);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--header-muted);
+}
+
+.totalValue {
+  font-family: var(--font-family-display);
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #8fe0b0;
+}
+
+.saveState {
+  font-size: 0.75rem;
+  color: var(--header-muted);
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-12) var(--spacing-6);
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+}
+
+.problem p {
+  margin: 0;
+}
+
+.skeletonInfo {
+  height: 96px;
+  border-radius: var(--radius-md);
+}
+
+.skeletonSection {
+  height: 320px;
+  border-radius: var(--radius-md);
+}
+
+/* Computers: sections side by side, so a judge at a desk sees more boxes at once. */
+@media (min-width: 960px) {
+  .main {
+    max-width: 1120px;
+    padding: var(--spacing-6);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .info,
+  .instructions,
+  .problem,
+  .skeletonInfo {
+    grid-column: 1 / -1;
+  }
+
+  .info {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .totalInner {
+    max-width: 1120px;
+    padding: var(--spacing-3) var(--spacing-6);
+  }
+}

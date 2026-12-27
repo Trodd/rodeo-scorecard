@@ -1,0 +1,95 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--header);
+  color: var(--header-foreground);
+  padding-top: env(safe-area-inset-top);
+}
+
+.inner {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 60px;
+  padding: var(--spacing-2) var(--spacing-4);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.back,
+.mark {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  border: 1px solid rgba(171, 192, 179, 0.45);
+  color: #a7d6b7;
+}
+
+.back {
+  text-decoration: none;
+  margin-left: calc(-1 * var(--spacing-1));
+}
+
+.back:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mark {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-size: 1.125rem;
+}
+
+.titles {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eyebrow {
+  color: var(--header-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+/* Computers and big tablets: use the width instead of a phone-sized column. */
+@media (min-width: 960px) {
+  .inner {
+    max-width: 1120px;
+    min-height: 68px;
+    padding: var(--spacing-2) var(--spacing-6);
+  }
+
+  .title {
+    font-size: 1.375rem;
+  }
+}

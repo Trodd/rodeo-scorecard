@@ -1,0 +1,38 @@
+.wrap {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sign {
+  flex: 0 0 auto;
+  width: 2.25rem;
+  margin-right: -1px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--earned-soft);
+  color: var(--primary);
+  font-size: 1.125rem;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.signMinus {
+  background: var(--deduction-soft);
+  color: var(--deduction);
+}
+
+.sign + .input {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}

@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rodeo Scorecard · local staging preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<style>
+/* ---- Tokens copied from the app's base.css ---- */
+:root {
+  --spacing-1: 0.25rem; --spacing-2: 0.5rem; --spacing-3: 0.75rem; --spacing-4: 1rem;
+  --spacing-6: 1.5rem; --spacing-8: 2rem; --spacing-12: 3rem;
+  --background: #f4f6f2; --foreground: #1c2822; --card: #ffffff;
+  --primary: #238253; --primary-foreground: #fff; --accent: #eaf5ee; --accent-foreground: #17613d;
+  --muted: #eef1ed; --muted-foreground: #68736b; --border: #e1e7e1; --error: #b5412f;
+  --header: #17251f; --header-foreground: #fff; --header-muted: #abc0b3;
+  --deduction: #b5412f; --earned-soft: #eaf5ee; --gold: #b7791f; --gold-soft: #fbf3e4;
+  --font-family-base: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --font-family-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --shadow: 0 1px 2px rgba(23, 37, 31, 0.06);
+  --shadow-lg: 0 12px 40px rgba(23, 37, 31, 0.14);
+  --radius: 10px; --radius-md: 12px; --radius-full: 9999px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-family-base); color: var(--foreground); background: var(--background); }
+svg { flex: 0 0 auto; }
+
+/* ---- Staging strip (not part of the app) ---- */
+.staging { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 10px; background: repeating-linear-gradient(45deg, #fff4d6, #fff4d6 10px, #ffeab0 10px, #ffeab0 20px);
+  border-bottom: 1px solid #e6c873; font-size: 12px; font-weight: 600; color: #6b4e00; }
+.staging b { margin-right: 6px; }
+.staging button { font: inherit; padding: 4px 10px; border-radius: 999px; border: 1px solid #d9b85a; background: #fff; color: #6b4e00; cursor: pointer; }
+.staging button[aria-pressed="true"] { background: #6b4e00; color: #fff; border-color: #6b4e00; }
+.staging .width { margin-left: auto; font-weight: 500; }
+
+/* ---- Shared UI kit look ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 2.75rem; padding: 0 1rem;
+  border-radius: var(--radius); border: 1px solid transparent; font: 600 0.9375rem var(--font-family-base); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-outline { background: var(--card); color: var(--foreground); border-color: var(--border); }
+.btn-ghost { background: transparent; color: var(--foreground); }
+.btn-icon { width: 2.75rem; padding: 0; }
+.input { width: 100%; height: 2.75rem; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); font: inherit; color: inherit; }
+.select { display: flex; align-items: center; justify-content: space-between; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ---- TopBar ---- */
+.bar { position: sticky; top: 33px; z-index: 20; background: var(--header); color: var(--header-foreground); }
+.bar-inner { max-width: 640px; margin: 0 auto; min-height: 60px; padding: var(--spacing-2) var(--spacing-4); display: flex; align-items: center; gap: var(--spacing-3); }
+.bar-back, .bar-mark { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius); border: 1px solid rgba(171,192,179,.45); color: #a7d6b7; }
+.bar-mark { font: 800 1.125rem var(--font-family-display); }
+.bar-titles { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bar-eyebrow { color: var(--header-muted); font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.bar-title { margin: 0; font: 700 1.1875rem/1.2 var(--font-family-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-action { color: var(--header-muted); }
+
+/* ---- Events page (pages/_index.module.css) ---- */
+.ev-main { max-width: 640px; margin: 0 auto; padding: var(--spacing-6) var(--spacing-4) 110px; display: flex; flex-direction: column; gap: var(--spacing-8); }
+.ev-section { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-3); }
+.ev-h2 { margin: 0; font: 700 1.375rem var(--font-family-display); letter-spacing: -.02em; }
+.hint { color: var(--muted-foreground); font-size: .8125rem; }
+.ev-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
+.ev-card, .tpl-card { display: flex; align-items: center; gap: var(--spacing-2); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow); }
+.ev-card { padding-right: var(--spacing-2); }
+.ev-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: var(--spacing-4); color: inherit; text-decoration: none; }
+.ev-title, .tpl-title { font: 700 1.0625rem var(--font-family-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: inline-flex; align-items: center; gap: 5px; color: var(--muted-foreground); font-size: .8125rem; }
+.tpl-card { padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4); background: color-mix(in srgb, var(--card) 70%, var(--background)); box-shadow: none; }
+.tpl-icon { color: var(--primary); }
+.tpl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tpl-title { font-size: .9375rem; }
+.lock-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: var(--muted); font-size: .6875rem; font-weight: 700; color: var(--muted-foreground); }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: var(--spacing-3) var(--spacing-4) var(--spacing-3); background: linear-gradient(to top, var(--background) 70%, transparent); display: flex; justify-content: center; }
+.dock-btn { width: 100%; max-width: 608px; height: 3.25rem; font-size: 1rem; }
+
+/* ---- Driver list (pages/event.$eventId.module.css) ---- */
+.ro-main { max-width: 640px; margin: 0 auto; padding: var(--spacing-4) var(--spacing-4) 110px; display: flex; flex-direction: column; gap: var(--spacing-3); }
+.summary { display: grid; grid-template-columns: 1fr 2fr; gap: var(--spacing-2); }
+.cell { display: flex; flex-direction: column; gap: 4px; padding: var(--spacing-3) var(--spacing-4); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; }
+.leader { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 25%, var(--border)); }
+.cell-label { display: inline-flex; align-items: center; gap: 4px; font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.leader .cell-label { color: var(--gold); }
+.cell-value { font: 700 1.375rem var(--font-family-display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.instructions { margin: 0; font-size: .875rem; color: var(--muted-foreground); padding: var(--spacing-3) var(--spacing-4); border-left: 3px solid var(--primary); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
+.filters { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.search-wrap { position: relative; flex: 1 1 100%; }
+.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); }
+.search-wrap .input { padding-left: 36px; }
+.filter-select { flex: 1 1 140px; }
+.roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
+.row { display: flex; align-items: center; gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-4) var(--spacing-3) var(--spacing-3); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow); min-height: 72px; }
+.rank { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; background: var(--muted); font: 700 .9375rem var(--font-family-display); }
+.rank-first { background: var(--gold-soft); color: var(--gold); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold) 45%, transparent); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.row-name { font-weight: 700; }
+.row-details { font-size: .8125rem; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.subtotals { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.subtotal { font-size: .75rem; color: var(--muted-foreground); }
+.subtotal b { color: var(--foreground); }
+.total { font: 800 1.625rem/1 var(--font-family-display); color: var(--primary); font-variant-numeric: tabular-nums; }
+
+/* ---- Locked edit page (pages/event.$eventId.edit.module.css) ---- */
+.ed-main { max-width: 640px; margin: 0 auto; padding: var(--spacing-4); }
+.problem { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-2); padding: var(--spacing-12) var(--spacing-6); text-align: center; background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius-md); }
+.problem p { margin: 0; color: var(--muted-foreground); max-width: 46ch; }
+.lock-icon { color: var(--primary); }
+
+/* ---- New event dialog ---- */
+.overlay { position: fixed; inset: 0; z-index: 60; background: rgba(23,37,31,.45); display: grid; place-items: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.dialog { width: 100%; max-width: 32rem; background: var(--card); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 16px; }
+.dialog h2 { margin: 0; font: 700 1.25rem var(--font-family-display); }
+.dialog p { margin: 4px 0 0; color: var(--muted-foreground); font-size: .875rem; line-height: 1.45; }
+.dialog .new { background: var(--gold-soft); color: var(--foreground); border-radius: 6px; padding: 0 3px; }
+.field { display: flex; flex-direction: column; gap: 8px; font-size: .8125rem; font-weight: 600; color: var(--muted-foreground); }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ====== NEW: wider desktop view (same rules as patches/02-wider-desktop.patch) ====== */
+@media (min-width: 960px) {
+  .bar-inner { max-width: 1120px; min-height: 68px; padding: var(--spacing-2) var(--spacing-6); }
+  .bar-title { font-size: 1.375rem; }
+  .ev-main { max-width: 1120px; padding: var(--spacing-8) var(--spacing-6) 110px; }
+  .ev-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-3); }
+  .ro-main { max-width: 1120px; padding: var(--spacing-6) var(--spacing-6) 110px; gap: var(--spacing-4); }
+  .summary { grid-template-columns: 1fr 3fr; }
+  .search-wrap { flex: 2 1 320px; }
+  .filter-select { flex: 0 1 240px; }
+  .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-3); }
+  .dock { left: 50%; right: auto; transform: translateX(-50%); width: min(1120px, 100%); padding-left: var(--spacing-6); padding-right: var(--spacing-6); justify-content: flex-end; background: none; pointer-events: none; }
+  .dock-btn { width: auto; padding: 0 var(--spacing-8); box-shadow: var(--shadow-lg); pointer-events: auto; }
+  .ed-main { max-width: 880px; padding: var(--spacing-6); }
+}
+
+/* ---- Layout editing is for computers (helpers/useIsDesktop: mouse or trackpad) ---- */
+@media not all and (hover: hover) and (pointer: fine) { .desktop-only { display: none !important; } }
+
+/* ---- Print window (components/PrintSidesDialog) ---- */
+.choices { display: grid; gap: 12px; }
+.choice { display: grid; gap: 4px; min-height: 4rem; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.choice strong { font-size: 1rem; }
+.choice span { color: var(--muted-foreground); font-size: .875rem; }
+.choice:hover, .choice:focus-visible { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent); }
+.menu button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.menu button:hover { background: var(--muted); }
+.menu .danger { color: var(--error, #b42318); }
+.head-actions { display: flex; gap: var(--spacing-2); flex: 0 0 auto; }
+@media (max-width: 420px) { .print-label { display: none; } }
+
+/* ---- Excel menu ---- */
+.menu-wrap { position: relative; }
+.head-btn { height: 2.5rem; padding: 0 var(--spacing-3); color: var(--header-foreground); border: 1px solid rgba(171,192,179,.45); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 220px; padding: 4px; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.menu a { display: block; padding: 10px 12px; border-radius: 6px; color: inherit; text-decoration: none; font-size: .9375rem; }
+.menu a:hover { background: var(--muted); }
+
+/* ---- Score sheet (ScoreSection look) ---- */
+.sh-main { max-width: 640px; margin: 0 auto; padding: var(--spacing-4) var(--spacing-4) 120px; display: flex; flex-direction: column; gap: var(--spacing-3); }
+.sh-info { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: var(--spacing-3) var(--spacing-4); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: .875rem; }
+.sh-info b { display: block; font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.sh-sections { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.sh-section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow); overflow: hidden; }
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-4); background: color-mix(in srgb, var(--header) 6%, var(--card)); border-bottom: 1px solid var(--border); }
+.sh-head h2 { margin: 0; font: 700 1.1875rem var(--font-family-display); }
+.sh-sub { font: 800 1.25rem var(--font-family-display); color: var(--primary); }
+.sh-body { padding: var(--spacing-3) var(--spacing-3) var(--spacing-2); display: flex; flex-direction: column; gap: var(--spacing-4); }
+.sh-group { display: flex; flex-direction: column; gap: 6px; }
+.sh-group-name { margin: 0 4px; font-size: .9375rem; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.pick-one { font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2f6f8f; background: color-mix(in srgb, #2f6f8f 10%, var(--card)); padding: 2px 8px; border-radius: 999px; }
+.sh-item { display: flex; align-items: center; gap: var(--spacing-3); min-height: 48px; padding: var(--spacing-2) var(--spacing-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); cursor: pointer; user-select: none; }
+.sh-item.on { background: var(--earned-soft); border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
+.sh-box { width: 1.5rem; height: 1.5rem; border-radius: 7px; border: 2px solid #9aa79f; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 800; flex: 0 0 auto; }
+.sh-item.on .sh-box { background: var(--primary); border-color: var(--primary); }
+.sh-item.round .sh-box { border-radius: 999px; }
+.sh-name { flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.3; }
+.pts { font-size: .8125rem; font-weight: 700; color: var(--primary); background: var(--earned-soft); padding: 3px 8px; border-radius: 999px; }
+.pts.minus { color: var(--deduction); background: #fbece9; }
+.sh-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--header); color: #fff; padding: var(--spacing-3) 0; }
+.sh-bar-inner { max-width: 640px; margin: 0 auto; padding: 0 var(--spacing-4); display: flex; align-items: center; gap: var(--spacing-4); }
+.sh-rank { font-size: .875rem; color: var(--header-muted); }
+.sh-rank b { color: #fff; font: 800 1.125rem var(--font-family-display); }
+.sh-saved { font-size: .8125rem; color: #a7d6b7; }
+.sh-total { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.sh-total small { color: var(--header-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.sh-total b { font: 800 2rem var(--font-family-display); font-variant-numeric: tabular-nums; }
+
+/* ====== NEW: no-signal notice (components/OfflineScoreSync) ====== */
+.offline-notice { position: fixed; top: 104px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 999px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border)); box-shadow: 0 2px 6px rgba(23,37,31,.06), 0 8px 24px rgba(23,37,31,.05); font-size: .8125rem; font-weight: 600; }
+.offline-notice[hidden] { display: none; }
+.sh-saved.waiting { color: #f3c77a; }
+
+/* ====== NEW: desktop score sheet ====== */
+@media (min-width: 960px) {
+  .sh-main { max-width: 1120px; padding: var(--spacing-6) var(--spacing-6) 120px; }
+  .sh-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--spacing-4); }
+  .sh-bar-inner { max-width: 1120px; padding: 0 var(--spacing-6); }
+  .sh-item:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
+}
+</style>
+</head>
+<body>
+<div class="staging" role="toolbar" aria-label="Staging preview controls">
+  <b>LOCAL STAGING PREVIEW · sample data · not the live app</b>
+  <button data-screen="events" aria-pressed="true">Events</button>
+  <button data-screen="roster">Driver list</button>
+  <button data-screen="sheet">Score sheet</button>
+  <button data-screen="locked">Locked event</button>
+  <button data-screen="editphone">Edit on a phone</button>
+  <button data-screen="dialog">New event window</button>
+  <button id="signalToggle" aria-pressed="false">📶 Simulate no signal</button>
+  <span class="width" id="width"></span>
+</div>
+<div class="offline-notice" id="offlineNotice" role="status" hidden></div>
+
+<!-- Events -->
+<section class="screen active" id="events">
+  <header class="bar"><div class="bar-inner">
+    <span class="bar-mark">R</span>
+    <div class="bar-titles"><span class="bar-eyebrow">Event day · scoring</span><h1 class="bar-title">Rodeo Scorecard</h1></div>
+    <button class="btn btn-ghost btn-icon bar-action" aria-label="PIN settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div></header>
+  <main class="ev-main">
+    <div class="ev-section">
+      <div class="ev-head"><h2 class="ev-h2">Events</h2><span class="hint">Tap an event to score it</span></div>
+      <ul class="ev-list" id="eventList"></ul>
+    </div>
+    <div class="ev-section">
+      <div class="ev-head"><h2 class="ev-h2">Layouts</h2><span class="hint">Blank score sheets</span></div>
+      <ul class="ev-list" id="layoutList"></ul>
+    </div>
+  </main>
+  <div class="dock"><button class="btn btn-primary dock-btn" data-goto="dialog">＋ New event</button></div>
+</section>
+
+<!-- Driver list -->
+<section class="screen" id="roster">
+  <header class="bar"><div class="bar-inner">
+    <a class="bar-back" href="#" data-goto="events" aria-label="Back to events"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="bar-titles"><span class="bar-eyebrow">Highest score wins</span><h1 class="bar-title">Spring Truck Rodeo 2027</h1></div>
+    <!-- No Edit button any more: the event has started, so its scorecard is locked. -->
+    <div class="head-actions">
+    <div class="menu-wrap">
+      <button class="btn btn-ghost head-btn" data-menu="printMenu" aria-haspopup="menu" aria-expanded="false" aria-label="Print">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> <span class="print-label">Print</span>
+      </button>
+      <div class="menu" id="printMenu" role="menu" hidden>
+        <button role="menuitem" data-print="standings">☰ Print standings</button>
+        <button role="menuitem" data-print="all">⧉ Print all score sheets</button>
+        <button role="menuitem" data-print="blank">▢ Print a blank score sheet</button>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button class="btn btn-ghost head-btn" id="excelButton" data-menu="excelMenu" aria-haspopup="menu" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2M14 13h2M8 17h2M14 17h2"/></svg> Excel
+      </button>
+      <div class="menu" id="excelMenu" role="menu" hidden>
+        <a role="menuitem" href="mailto:?subject=Spring%20Truck%20Rodeo%202027%20scores&body=Scores%20are%20attached.">✉ Email Excel sheet</a>
+        <a role="menuitem" href="sample-scores.xlsx" download="Spring Truck Rodeo 2027-scores.xlsx">⤓ Download Excel sheet</a>
+      </div>
+    </div>
+    </div>
+  </div></header>
+  <main class="ro-main">
+    <div class="summary">
+      <div class="cell"><span class="cell-label">Drivers</span><strong class="cell-value">8</strong></div>
+      <div class="cell leader"><span class="cell-label">♛ Current leader</span><strong class="cell-value" id="leaderName">Sample Driver A</strong></div>
+    </div>
+    <p class="instructions">Score each driver section by section. Totals update on every judge's phone.</p>
+    <div class="filters">
+      <div class="search-wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input" placeholder="Find a driver" /></div>
+      <div class="input select filter-select">All vehicles <span>⌄</span></div>
+      <div class="input select filter-select">All locations <span>⌄</span></div>
+    </div>
+    <ol class="roster" id="roster-list"></ol>
+  </main>
+  <div class="dock"><button class="btn btn-primary dock-btn">＋ Add driver</button></div>
+</section>
+
+<!-- Score sheet -->
+<section class="screen" id="sheet">
+  <header class="bar"><div class="bar-inner">
+    <a class="bar-back" href="#" data-goto="roster" aria-label="Back to drivers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="bar-titles"><span class="bar-eyebrow">Spring Truck Rodeo 2027 · Score sheet</span><h1 class="bar-title">Sample Driver B</h1></div>
+    <div class="menu-wrap">
+      <button class="btn btn-ghost btn-icon head-btn" data-menu="sheetMenu" aria-haspopup="menu" aria-expanded="false" aria-label="More for Sample Driver B" style="border:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      <div class="menu" id="sheetMenu" role="menu" hidden>
+        <button role="menuitem" title="Same as the live app">✎ Edit name and details</button>
+        <button role="menuitem" data-print="one">⎙ Print score sheet</button>
+        <button role="menuitem" class="danger" title="Same as the live app">🗑 Remove driver</button>
+      </div>
+    </div>
+  </div></header>
+  <main class="sh-main">
+    <div class="sh-info"><span><b>Location</b> South yard</span><span><b>Vehicle</b> Truck 7</span><span><b>Date</b> Apr 10, 2027</span><span><b>Time on course</b> 3:42</span></div>
+    <div class="sh-sections" id="sheetSections"></div>
+  </main>
+  <div class="sh-bar"><div class="sh-bar-inner">
+    <span class="sh-rank">Rank <b id="sheetRank">2</b> of <span id="sheetOf">8</span></span>
+    <span class="sh-saved" id="saveState">Saved</span>
+    <span class="sh-total"><small>Total</small><b id="sheetTotal">0</b></span>
+  </div></div>
+</section>
+
+<!-- Edit page opened on a phone or tablet (components/EditOnComputer) -->
+<section class="screen" id="editphone">
+  <header class="bar"><div class="bar-inner">
+    <a class="bar-back" href="#" data-goto="events" aria-label="Back to events"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="bar-titles"><span class="bar-eyebrow">Layouts</span><h1 class="bar-title">Edit on a computer</h1></div>
+  </div></header>
+  <main class="ed-main">
+    <div class="problem">
+      <svg class="lock-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <strong>Layouts are edited on a computer</strong>
+      <p>Open Rodeo Scorecard on a computer to add or change sections, checkboxes and points. Phones are for scoring.</p>
+      <a class="btn btn-outline" href="#" data-goto="events">Back to events</a>
+    </div>
+  </main>
+</section>
+
+<!-- Locked edit page -->
+<section class="screen" id="locked">
+  <header class="bar"><div class="bar-inner">
+    <a class="bar-back" href="#" data-goto="roster" aria-label="Back to drivers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="bar-titles"><span class="bar-eyebrow">Scorecard locked</span><h1 class="bar-title">Spring Truck Rodeo 2027</h1></div>
+  </div></header>
+  <main class="ed-main">
+    <div class="problem">
+      <svg class="lock-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <strong>This event has started</strong>
+      <p>Its scorecard is locked so every driver is scored the same way. You can still add and remove drivers.</p>
+      <p>To change the scorecard for future events, edit its layout on the Events screen on a computer.</p>
+      <a class="btn btn-outline" href="#" data-goto="roster">Back to drivers</a>
+    </div>
+  </main>
+</section>
+
+<!-- Print window: single or double sided (components/PrintSidesDialog) -->
+<div class="overlay" id="printDialog" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="printTitle">
+    <div><h2 id="printTitle">Print score sheet</h2><p>Print single sided or double sided?</p></div>
+    <div class="choices">
+      <button type="button" class="choice" data-sides="single"><strong>Single sided</strong><span id="singleHint">Fits on one page.</span></button>
+      <button type="button" class="choice" data-sides="double"><strong>Double sided</strong><span>Front and back. Also turn on two-sided in your printer's options.</span></button>
+    </div>
+    <div class="dialog-foot"><button class="btn btn-outline" data-sides="cancel">Cancel</button></div>
+  </div>
+</div>
+
+<!-- New event dialog (over the events screen) -->
+<div class="overlay" id="dialog" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="dlgTitle">
+    <div>
+      <h2 id="dlgTitle">New event</h2>
+      <p>Copies the sections and scoring of a layout. Drivers and scores start empty. <span class="new">Once the event starts its scorecard is locked, so edit the layout first (on a computer) if it needs changes.</span></p>
+    </div>
+    <label class="field">Layout<div class="input select">2026 truck rodeo <span>⌄</span></div></label>
+    <label class="field">Event name<input class="input" value="truck rodeo 2027" /></label>
+    <div class="dialog-foot"><button class="btn btn-outline" data-goto="events">Cancel</button><button class="btn btn-primary" data-goto="roster">Create event</button></div>
+  </div>
+</div>
+
+<!-- print-code:start --><script>
+// Pasted from test/scoring.ts and src/helpers/printSheets.tsx by test/build-preview.mjs. Do not edit here.
+const { scoring, printSheets } = (() => {
+// Copy of the app's helpers/scoring.tsx, for local testing only.
+                                                     
+                                                                                 
+                                                                                                     
+                                                                  
+                        
+                                                                                                           
+                                                          
+  
+                               
+                                                                        
+                                                                              
+                                                                        
+                                                                                                             
+  
+                          
+                                                                                              
+                                                                                                               
+  
+                                                                                        
+
+function partsFor(category          )              {
+  return Array.isArray(category.parts) && category.parts.length ? category.parts : [{ id: category.id, name: "Score", max: Number(category.max) || 0 }];
+}
+function checklistItems(category          )                  {
+  return (category.checklistGroups ?? []).flatMap((group) => group.items ?? []);
+}
+function checkoffPoints(category          )         {
+  return Number(category.presetPoints == null ? category.max : category.presetPoints) || 0;
+}
+function hasOwnPoints(item               )          {
+  return item.points != null && Number.isFinite(Number(item.points));
+}
+function itemPoints(category          , item               )         {
+  return hasOwnPoints(item) ? Number(item.points) : checkoffPoints(category);
+}
+function scoreValue(competitor            , part           )         {
+  const value = Number(competitor.scores?.[part.id]);
+  return Number.isFinite(value) ? value : 0;
+}
+function sectionScore(card                 , competitor            , category          )         {
+  if (card.scoreEntryMode === "checkoffs") {
+    const items = checklistItems(category);
+    if (items.length) {
+      const checks = competitor.checklistChecks?.[category.id];
+      const earned = items.reduce((sum, item) => sum + (checks?.[item.id] ? itemPoints(category, item) : 0), 0);
+      const limit = category.limitedBy ? card.categories.find((entry) => entry.id === category.limitedBy) : undefined;
+      return limit && limit !== category && !limit.limitedBy ? Math.max(earned, -sectionScore(card, competitor, limit)) : earned;
+    }
+    return competitor.checks?.[category.id] ? checkoffPoints(category) : 0;
+  }
+  return partsFor(category).reduce((sum, part) => sum + scoreValue(competitor, part), 0);
+}
+function total(card                 , competitor            )         {
+  return card.categories.reduce((sum, category) => sum + sectionScore(card, competitor, category), Number(card.startingScore) || 0);
+}
+function ranked(card                 , competitors              )               {
+  return competitors
+    .map((competitor) => ({ competitor, score: total(card, competitor) }))
+    .sort((a, b) => (card.scoringMode === "penalties" ? a.score - b.score : b.score - a.score))
+    .map((entry) => entry.competitor);
+}
+function formatScore(score        )         {
+  return Number.isInteger(score) ? String(score) : String(Number(score.toFixed(2)));
+}
+function pointsLabel(card                 , points        )         {
+  const amount = formatScore(Math.abs(points));
+  if (card.pointUnit) return (points < 0 ? "−" : "+") + amount + " " + card.pointUnit;
+  return (points < 0 ? "−" : "") + amount + " pts";
+}
+const scoring = { partsFor, checklistItems, checkoffPoints, hasOwnPoints, itemPoints, sectionScore, total, ranked, formatScore, pointsLabel };
+
+// Printing, laid out like the original Rodeo Scorecard app:
+//  - standings: one landscape table of every driver, ranked
+//  - score sheets: one driver per sheet of paper, sections in two balanced columns,
+//    single sided (both columns on the front) or double sided (second column on the back)
+// The printout is built from the data, put in a hidden block, and only that block prints.
+
+
+const ROOT_ID = "rodeo-print";
+const STYLE_ID = "rodeo-print-style";
+const PAGE_ID = "rodeo-print-page";
+
+function esc(value         )         {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]          );
+}
+
+function sectionSize(card                 , category          )         {
+  if (card.scoreEntryMode !== "checkoffs") return 3 + scoring.partsFor(category).length * 2;
+  return 3 + (category.checklistGroups ?? []).reduce((size, group) => size + 1.5 + Math.ceil((group.items ?? []).length / 2), 0);
+}
+
+/** Splits the sections into two columns of about the same height, keeping their order. */
+function columns(card                 )                           {
+  const result                           = [[], []];
+  const sizes = [0, 0];
+  for (const category of card.categories) {
+    const column = sizes[1] < sizes[0] ? 1 : 0;
+    sizes[column] += sectionSize(card, category);
+    result[column].push(category);
+  }
+  return result;
+}
+
+/** Long checklists print smaller, in one wide column split three ways, so a side still fits on a page. */
+function needsCompact(card                 )          {
+  return (
+    card.scoreEntryMode === "checkoffs" &&
+    columns(card).some(
+      (column) => column.reduce((size, category) => size + 3 + (category.checklistGroups ?? []).reduce((sum, group) => sum + 1.5 + (group.items ?? []).length, 0), 0) > 60,
+    )
+  );
+}
+
+const box = (checked         ) => `<span class="rp-box">${checked ? "✓" : ""}</span>`;
+
+function sectionHtml(card                 , competitor                   , category          )         {
+  const items = scoring.checklistItems(category);
+  let body = "";
+  if (card.scoreEntryMode === "checkoffs" && items.length) {
+    const checks = competitor?.checklistChecks?.[category.id] ?? {};
+    body =
+      (category.instructions ? `<p class="rp-instructions">${esc(category.instructions)}</p>` : "") +
+      (category.checklistGroups ?? [])
+        .map((group) => {
+          const heading = group.name || group.pickOne ? `<h4>${esc(group.name)}${group.pickOne ? " <small>(check one)</small>" : ""}</h4>` : "";
+          const rows = (group.items ?? [])
+            .map((item) => {
+              const points = scoring.hasOwnPoints(item) ? ` <b class="rp-points">${esc(scoring.pointsLabel(card, scoring.itemPoints(category, item)))}</b>` : "";
+              return `<div class="rp-item">${box(Boolean(checks[item.id]))}<span>${esc(item.name)}${points}</span></div>`;
+            })
+            .join("");
+          return `<div class="rp-group">${heading}<div class="rp-items">${rows}</div></div>`;
+        })
+        .join("");
+  } else if (card.scoreEntryMode === "checkoffs") {
+    const checked = Boolean(competitor?.checks?.[category.id]);
+    body = `<div class="rp-checkoff"><span class="rp-item">${box(checked)}<span>No scoring errors</span></span><span>Earns ${esc(scoring.formatScore(scoring.checkoffPoints(category)))} points</span></div>`;
+  } else {
+    body = scoring
+      .partsFor(category)
+      .map((part) => {
+        const raw = competitor?.scores?.[part.id];
+        const value = raw == null || raw === "" ? "" : esc(scoring.formatScore(Number(raw)));
+        return `<div class="rp-part"><span>${esc(part.name)}</span><span class="rp-max">Max ${esc(scoring.formatScore(Number(part.max) || 0))}</span><span class="rp-score">Score <b>${value}</b></span></div>`;
+      })
+      .join("");
+  }
+  const subtotal = competitor ? scoring.formatScore(scoring.sectionScore(card, competitor, category)) : "";
+  return `<section class="rp-section"><header>${esc(category.name)}</header><div class="rp-body">${body}</div><footer><span>Section subtotal</span><strong>${subtotal}</strong></footer></section>`;
+}
+
+/** One driver's score sheet, as one page (single sided) or two (double sided). Pass no driver for a blank sheet. */
+function sheetHtml(detail                 , competitor                   , doubleSided         )         {
+  const card = detail.scorecard;
+  const label = card.competitorLabel || "Driver";
+  const name = competitor ? competitor.name || `Unnamed ${label.toLowerCase()}` : "";
+  const order = scoring.ranked(card, detail.competitors);
+  const rank = competitor ? order.findIndex((entry) => entry.id === competitor.id) + 1 : 0;
+  const total = competitor ? scoring.formatScore(scoring.total(card, competitor)) : "";
+  const subtitle =
+    card.scoreEntryMode === "checkoffs"
+      ? card.instructions || "Check passed checklist items. Sections without checklists use the No scoring errors check-off."
+      : card.instructions || "Enter scores by part. Section subtotals and the overall score add up automatically.";
+  const profile = [`<div class="rp-field"><span>${esc(label)}</span><strong>${esc(name) || "&nbsp;"}</strong></div>`]
+    .concat(card.fields.map((field) => `<div class="rp-field"><span>${esc(field.name)}</span><strong>${esc(competitor?.info?.[field.id] || (competitor ? "—" : "")) || "&nbsp;"}</strong></div>`))
+    .join("");
+  const [left, right] = columns(card);
+  const column = (list            ) => `<div class="rp-column">${list.map((category) => sectionHtml(card, competitor, category)).join("")}</div>`;
+  const header =
+    (competitor
+      ? `<div class="rp-head"><p class="rp-eyebrow">${esc(card.title)} · Score sheet</p><h2>${esc(name)}</h2>`
+      : `<div class="rp-head"><p class="rp-eyebrow">Score sheet</p><h2>${esc(card.title)}</h2>`) +
+    `<p class="rp-subtitle">${esc(subtitle)}</p></div>` +
+    `<div class="rp-profile">${profile}</div>`;
+  const starts = card.startingScore ? ` (starts at ${esc(scoring.formatScore(card.startingScore))})` : "";
+  const footer = `<div class="rp-total"><span>Rank ${rank ? `#${rank} of ${order.length}` : "____"}</span><span>Overall score${starts} <strong>${total || "______"}</strong></span></div>`;
+  const compact = needsCompact(card) ? " rp-compact" : "";
+
+  if (!doubleSided) {
+    return `<div class="rp-page rp-sheet${compact}">${header}<div class="rp-columns">${column(left)}${column(right)}</div>${footer}</div>`;
+  }
+  const backHeading = `<div class="rp-back-heading">${esc(name || label)} · ${right.length ? "Score sheet (continued)" : "Back"}</div>`;
+  return (
+    `<div class="rp-page rp-sheet${compact}">${header}<div class="rp-columns rp-one">${column(left)}</div>${right.length ? "" : footer}</div>` +
+    `<div class="rp-page rp-sheet${compact}">${backHeading}${right.length ? `<div class="rp-columns rp-one">${column(right)}</div>${footer}` : ""}</div>`
+  );
+}
+
+function standingsHtml(detail                 )         {
+  const card = detail.scorecard;
+  const order = scoring.ranked(card, detail.competitors);
+  const head = ["Rank", card.competitorLabel || "Driver", ...card.fields.map((f) => f.name), ...card.categories.map((c) => c.name), "Total"];
+  const rows = order
+    .map((competitor, index) => {
+      const cells = [
+        String(index + 1),
+        competitor.name,
+        ...card.fields.map((field) => competitor.info?.[field.id] ?? ""),
+        ...card.categories.map((category) => scoring.formatScore(scoring.sectionScore(card, competitor, category))),
+        scoring.formatScore(scoring.total(card, competitor)),
+      ];
+      return `<tr>${cells.map((cell, i) => `<td${i === cells.length - 1 ? ' class="rp-strong"' : ""}>${esc(cell)}</td>`).join("")}</tr>`;
+    })
+    .join("");
+  const mode = `${card.scoringMode === "penalties" ? "Lowest score wins" : "Highest score wins"} · ${order.length} ${(card.competitorLabel || "Driver").toLowerCase()}s · Printed ${esc(new Date().toLocaleString())}`;
+  return (
+    `<div class="rp-page rp-standings"><div class="rp-head"><p class="rp-eyebrow">Standings</p><h2>${esc(card.title)}</h2><p class="rp-subtitle">${mode}</p></div>` +
+    `<table><thead><tr>${head.map((cell) => `<th>${esc(cell)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`
+  );
+}
+
+const css = `
+#${ROOT_ID} { display: none; }
+@media print {
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(#${ROOT_ID}) { display: none !important; }
+  #${ROOT_ID} { display: block !important; }
+}
+#${ROOT_ID} { color: #111; font: 8pt/1.3 "DM Sans", Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#${ROOT_ID} .rp-page { break-after: page; page-break-after: always; }
+#${ROOT_ID} .rp-page:last-child { break-after: auto; page-break-after: auto; }
+#${ROOT_ID} .rp-head { margin-bottom: 8px; }
+#${ROOT_ID} .rp-eyebrow { margin: 0 0 2px; color: #555; font-size: 7pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#${ROOT_ID} h2 { margin: 0 0 2px; font-size: 16pt; line-height: 1.15; }
+#${ROOT_ID} .rp-subtitle { margin: 0; color: #444; font-size: 7pt; }
+#${ROOT_ID} .rp-profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(1.4in, 1fr)); gap: 5px; margin-bottom: 7px; }
+#${ROOT_ID} .rp-field { padding: 4px 6px; border: 1px solid #bbb; }
+#${ROOT_ID} .rp-field span { display: block; margin-bottom: 2px; color: #555; font-size: 6pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+#${ROOT_ID} .rp-field strong { font-size: 8pt; }
+#${ROOT_ID} .rp-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start; }
+#${ROOT_ID} .rp-columns.rp-one { grid-template-columns: minmax(0, 1fr); }
+#${ROOT_ID} .rp-column { display: grid; gap: 6px; align-content: start; min-width: 0; }
+#${ROOT_ID} .rp-section { border: 1px solid #999; break-inside: avoid; page-break-inside: avoid; }
+#${ROOT_ID} .rp-section > header { padding: 3px 6px; border-bottom: 1px solid #999; background: #eef2ee; font-size: 8pt; font-weight: 700; }
+#${ROOT_ID} .rp-body { padding: 3px 6px; }
+#${ROOT_ID} .rp-section > footer { display: flex; justify-content: space-between; padding: 2px 6px; border-top: 1px solid #bbb; font-size: 7pt; }
+#${ROOT_ID} .rp-section > footer strong { min-width: .5in; border-bottom: 1px solid #555; text-align: right; font-size: 8pt; }
+#${ROOT_ID} .rp-instructions { margin: 1px 0 4px; color: #444; font-size: 6pt; }
+#${ROOT_ID} .rp-group { margin-bottom: 4px; padding-bottom: 3px; border-bottom: 1px solid #e3e3e3; break-inside: avoid; page-break-inside: avoid; }
+#${ROOT_ID} .rp-group:last-child { margin-bottom: 0; border-bottom: 0; }
+#${ROOT_ID} h4 { margin: 0 0 2px; font-size: 7pt; }
+#${ROOT_ID} h4 small { color: #555; font-weight: 500; }
+#${ROOT_ID} .rp-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+#${ROOT_ID} .rp-item { display: flex; align-items: flex-start; gap: 4px; font-size: 6.5pt; line-height: 1.2; min-width: 0; }
+#${ROOT_ID} .rp-box { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 1px; border: 1px solid #222; font-size: 8px; line-height: 8px; text-align: center; font-weight: 700; }
+#${ROOT_ID} .rp-points { white-space: nowrap; }
+#${ROOT_ID} .rp-checkoff { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: 7pt; }
+#${ROOT_ID} .rp-part { display: grid; grid-template-columns: minmax(0, 1fr) .7in 1in; gap: 5px; align-items: end; padding: 5px 0; border-bottom: 1px solid #e3e3e3; font-size: 7pt; }
+#${ROOT_ID} .rp-part:last-child { border-bottom: 0; }
+#${ROOT_ID} .rp-score b { display: inline-block; min-width: .45in; border-bottom: 1px solid #555; text-align: center; }
+#${ROOT_ID} .rp-total { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; padding: 5px 7px; border: 1.5px solid #333; font-size: 9pt; font-weight: 700; }
+#${ROOT_ID} .rp-total strong { margin-left: 6px; font-size: 13pt; }
+#${ROOT_ID} .rp-back-heading { margin-bottom: 6px; font-size: 10pt; font-weight: 700; }
+#${ROOT_ID} .rp-compact .rp-columns { grid-template-columns: minmax(0, 1fr); }
+#${ROOT_ID} .rp-compact .rp-body { column-count: 3; column-gap: 14px; }
+#${ROOT_ID} .rp-compact .rp-instructions { column-span: all; }
+#${ROOT_ID} table { width: 100%; border-collapse: collapse; }
+#${ROOT_ID} th, #${ROOT_ID} td { padding: 3px 5px; border: 1px solid #bbb; font-size: 7.5pt; text-align: left; vertical-align: top; }
+#${ROOT_ID} th { background: #eef2ee; font-weight: 700; }
+#${ROOT_ID} tbody tr:nth-child(even) td { background: #f6f8f6; }
+#${ROOT_ID} .rp-strong { font-weight: 700; }
+`;
+
+function cleanup() {
+  document.getElementById(ROOT_ID)?.remove();
+  document.getElementById(PAGE_ID)?.remove();
+}
+
+/** Paper size for this printout: letter, portrait for score sheets and landscape for the standings table. */
+const pageCss = (landscape         ) =>
+  `@media print { @page { size: letter ${landscape ? "landscape" : "portrait"}; margin: ${landscape ? ".3in" : ".35in"}; } }`;
+
+function printHtml(html        , landscape = false) {
+  cleanup();
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+  const page = document.createElement("style");
+  page.id = PAGE_ID;
+  page.textContent = pageCss(landscape);
+  document.head.appendChild(page);
+  const root = document.createElement("div");
+  root.id = ROOT_ID;
+  root.innerHTML = html;
+  document.body.appendChild(root);
+  // Phones don't wait for printing to finish and redraw the preview when paper or colour changes,
+  // so there the printout stays until the screen is touched again (as in the original app).
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (touch) document.addEventListener("pointerdown", cleanup, { once: true, capture: true });
+  else window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+}
+
+const printSheets = {
+  /** Every driver ranked, on landscape paper. */
+  standings: (detail                 ) => printHtml(standingsHtml(detail), true),
+  /** Score sheets for the given drivers (all of them when no ids are given), best first. */
+  sheets: (detail                 , doubleSided         , competitorIds           ) => {
+    const order = scoring.ranked(detail.scorecard, detail.competitors).filter((entry) => !competitorIds || competitorIds.includes(entry.id));
+    printHtml(order.map((competitor) => sheetHtml(detail, competitor, doubleSided)).join(""));
+  },
+  /** An empty sheet to fill in by hand, e.g. as a paper backup. */
+  blank: (detail                 , doubleSided         ) => printHtml(sheetHtml(detail, null, doubleSided)),
+  /** For tests and previews. */
+  html: { sheet: sheetHtml, standings: standingsHtml, css, pageCss, rootId: ROOT_ID },
+};
+
+return { scoring, printSheets };
+})();
+</script><!-- print-code:end -->
+<script>
+const icon = {
+  users: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+  more: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',
+  layout: '<svg class="tpl-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></svg>',
+  pencil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  lock: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+};
+const events = [
+  { title: "Spring Truck Rodeo 2027", drivers: 8, updated: "Dec 26, 2026" },
+  { title: "test event", drivers: 1, updated: "Dec 26, 2026" },
+  { title: "Regional Forklift 2027", drivers: 12, updated: "Dec 20, 2026" },
+];
+const layouts = [
+  { title: "2024 Forklift", sections: 2 },
+  { title: "2025 Regional Forklift", sections: 2 },
+  { title: "2026 truck rodeo", sections: 3 },
+  { title: "New scorecard", sections: 1 },
+];
+document.getElementById("eventList").innerHTML = events.map((e) => `
+  <li class="ev-card">
+    <a class="ev-link" href="#" data-goto="roster">
+      <span class="ev-title">${e.title}</span>
+      <span class="meta">${icon.users} ${e.drivers} ${e.drivers === 1 ? "driver" : "drivers"} · Updated ${e.updated}</span>
+    </a>
+    <button class="btn btn-ghost btn-icon" title="Menu: New event with this layout · Delete event (no Edit layout)">${icon.more}</button>
+  </li>`).join("");
+document.getElementById("layoutList").innerHTML = layouts.map((l) => `
+  <li class="tpl-card">${icon.layout}
+    <div class="tpl-text"><span class="tpl-title">${l.title}</span><span class="meta">${l.sections} sections</span></div>
+    <button class="btn btn-ghost btn-icon desktop-only" aria-label="Edit ${l.title}" title="Opens the layout editor (computers only)">${icon.pencil}</button>
+    <button class="btn btn-outline" data-goto="dialog">Start event</button>
+  </li>`).join("");
+const drivers = [
+  ["Sample Driver A", "North yard · Truck 12"],
+  ["Sample Driver B", "South yard · Truck 7"],
+  ["Sample Driver C", "North yard · Truck 3"],
+  ["Sample Driver D", "East depot · Truck 9"],
+  ["Sample Driver E", "South yard · Truck 4"],
+  ["Sample Driver F", "East depot · Truck 1"],
+  ["Sample Driver G", "North yard · Truck 8"],
+  ["Sample Driver H", "South yard · Truck 2"],
+];
+// Score sheet: tap boxes to score, like the real app (sample data only, nothing is saved).
+const sheet = [
+  { name: "Pre-trip inspection", groups: [
+    { name: "All trucks", items: [["1. Crack in mirror (sticker)", 5], ["2. Lug nut missing", 10, true], ["3. Hood not latched", 10], ["4. Fuel cap loose", 5], ["5. Flat tire, rear", 5]] },
+    { name: "Box truck", items: [["6. Rear door seal torn", 5], ["7. Lift gate chain loose", 10]] },
+  ] },
+  { name: "Course", groups: [
+    { name: "Lane", pickOne: true, items: [["Lane left", 20], ["Lane right", 15, true]] },
+    { name: "Backing", pickOne: true, items: [["Within 6 inches", 30], ["Within 12 inches", 20, true], ["Over 12 inches", 5]] },
+    { name: "Penalties", items: [["Hit a cone", -5], ["Stopped past the line", -10], ["Pull-up", -5, true]] },
+  ] },
+  { name: "Safety", groups: [
+    { name: "", items: [["Seat belt on", 10, true], ["Three points of contact", 10, true], ["Horn before backing", 5]] },
+  ] },
+];
+function renderSheet() {
+  let total = 0;
+  document.getElementById("sheetSections").innerHTML = sheet.map((section, si) => {
+    const sub = section.groups.reduce((sum, g) => sum + g.items.reduce((s, it) => s + (it[2] ? it[1] : 0), 0), 0);
+    total += sub;
+    return `<section class="sh-section"><div class="sh-head"><h2>${section.name}</h2><span class="sh-sub">${sub}</span></div><div class="sh-body">${section.groups.map((g, gi) => `
+      <div class="sh-group">${g.name ? `<p class="sh-group-name">${g.name}${g.pickOne ? '<span class="pick-one">Check one</span>' : ""}</p>` : ""}
+      ${g.items.map((it, ii) => `<div class="sh-item ${it[2] ? "on" : ""} ${g.pickOne ? "round" : ""}" data-tap="${si}.${gi}.${ii}"><span class="sh-box">${it[2] ? "✓" : ""}</span><span class="sh-name">${it[0]}</span><span class="pts ${it[1] < 0 ? "minus" : ""}">${it[1] < 0 ? "−" + -it[1] : "+" + it[1]} pts</span></div>`).join("")}</div>`).join("")}</div></section>`;
+  }).join("");
+  document.getElementById("sheetTotal").textContent = total;
+  if (typeof renderRoster === "function") renderRoster();
+}
+document.addEventListener("click", (event) => {
+  const item = event.target.closest("[data-tap]");
+  if (!item) return;
+  const [si, gi, ii] = item.dataset.tap.split(".").map(Number);
+  const group = sheet[si].groups[gi];
+  const on = !group.items[ii][2];
+  if (on && group.pickOne) group.items.forEach((it) => (it[2] = false));
+  group.items[ii][2] = on;
+  renderSheet();
+  queueTap(item.dataset.tap);
+});
+
+// Offline queue, as in helpers/offlineScores: taps are kept on the phone and sent when there's signal.
+let offline = false;
+let waiting = new Set();
+function renderSync() {
+  const notice = document.getElementById("offlineNotice");
+  const n = waiting.size;
+  notice.hidden = !offline;
+  const bar = document.querySelector(".screen.active .bar");
+  if (bar) notice.style.top = `${bar.getBoundingClientRect().bottom + 8}px`;
+  notice.textContent = n
+    ? `☁︎̸ No signal · ${n} ${n === 1 ? "score" : "scores"} kept on this phone, sending when it's back`
+    : "☁︎̸ No signal · keep scoring, taps are kept and sent later";
+  const state = document.getElementById("saveState");
+  state.textContent = n ? (offline ? `No signal · ${n} kept on phone` : "Saving…") : "Saved";
+  state.classList.toggle("waiting", n > 0 && offline);
+}
+function queueTap(key) {
+  waiting.add(key);
+  renderSync();
+  if (!offline) setTimeout(() => { waiting.clear(); renderSync(); }, 400);
+}
+document.getElementById("signalToggle").addEventListener("click", (event) => {
+  offline = !offline;
+  event.currentTarget.setAttribute("aria-pressed", String(offline));
+  event.currentTarget.textContent = offline ? "📵 No signal (tap to bring it back)" : "📶 Simulate no signal";
+  renderSync();
+  if (!offline && waiting.size) setTimeout(() => { waiting.clear(); renderSync(); }, 700);
+});
+// Header menus (Print, Excel, the score sheet's ⋮).
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-menu]");
+  document.querySelectorAll(".menu").forEach((menu) => {
+    const open = button && menu.id === button.dataset.menu ? menu.hidden : false;
+    menu.hidden = !open;
+    document.querySelector(`[data-menu="${menu.id}"]`)?.setAttribute("aria-expanded", String(open));
+  });
+});
+
+// Printing, with the app's own helpers/printSheets code (pasted in below from src/helpers).
+function previewDetail() {
+  const categories = sheet.map((section, si) => ({
+    id: "s" + si, name: section.name, presetPoints: 0,
+    checklistGroups: section.groups.map((g, gi) => ({ id: `g${si}.${gi}`, name: g.name, pickOne: !!g.pickOne,
+      items: g.items.map((it, ii) => ({ id: `${si}.${gi}.${ii}`, name: it[0], points: it[1] })) })),
+  }));
+  const scorecard = { id: "preview", title: "Spring Truck Rodeo 2027", eventName: "Spring Truck Rodeo 2027", competitorLabel: "Driver",
+    scoringMode: "points", scoreEntryMode: "checkoffs", startingScore: 0, pointUnit: null, instructions: "",
+    fields: [{ id: "location", name: "Location" }, { id: "truck", name: "Vehicle" }, { id: "date", name: "Date" }],
+    categories, isTemplate: false, updatedAt: "", layoutVersion: 1 };
+  const competitors = drivers.map(([name, info], i) => {
+    const [location, truck] = info.split(" · ");
+    const checklistChecks = {};
+    sheet.forEach((section, si) => {
+      const checks = (checklistChecks["s" + si] = {});
+      section.groups.forEach((g, gi) => g.items.forEach((it, ii) => {
+        const id = `${si}.${gi}.${ii}`;
+        // Driver B is the score sheet you can tap; the others get made-up scores.
+        const on = i === 1 ? !!it[2] : g.pickOne ? ii === (i + gi + si) % g.items.length : it[1] < 0 ? (i * 3 + ii) % 5 === 0 : (i * 7 + ii * 3 + si) % (2 + (i % 3)) === 0;
+        if (on) checks[id] = true;
+      }));
+    });
+    return { id: "d" + i, name, info: { location, truck, date: "2027-04-10" }, scores: {}, checks: {}, checklistChecks, updatedAt: "" };
+  });
+  return { scorecard, competitors };
+}
+function renderRoster() {
+  const detail = previewDetail();
+  const order = scoring.ranked(detail.scorecard, detail.competitors);
+  document.getElementById("roster-list").innerHTML = order.map((c, i) => `
+  <li class="row" data-goto="sheet" style="cursor:pointer">
+    <span class="rank ${i === 0 ? "rank-first" : ""}">${i + 1}</span>
+    <span class="row-text"><span class="row-name">${c.name}</span><span class="row-details">${c.info.location} · ${c.info.truck}</span>
+      <span class="subtotals">${detail.scorecard.categories.map((cat) => `<span class="subtotal">${cat.name} <b>${scoring.sectionScore(detail.scorecard, c, cat)}</b></span>`).join("")}</span>
+    </span>
+    <span class="total">${scoring.total(detail.scorecard, c)}</span>
+  </li>`).join("");
+  document.getElementById("leaderName").textContent = order[0].name;
+  document.getElementById("sheetRank").textContent = order.findIndex((c) => c.id === "d1") + 1;
+  document.getElementById("sheetOf").textContent = order.length;
+}
+let printJob = null;
+const printDialog = document.getElementById("printDialog");
+document.addEventListener("click", (event) => {
+  const item = event.target.closest("[data-print]");
+  if (item) {
+    const job = item.dataset.print;
+    if (job === "standings") return printSheets.standings(previewDetail());
+    printJob = job;
+    document.getElementById("printTitle").textContent = { all: "Print all score sheets", blank: "Print a blank score sheet", one: "Print score sheet" }[job];
+    document.getElementById("singleHint").textContent = job === "all" ? "One page for each driver." : "Fits on one page.";
+    printDialog.hidden = false;
+    return;
+  }
+  const choice = event.target.closest("[data-sides]");
+  if (!choice) return;
+  printDialog.hidden = true;
+  if (choice.dataset.sides === "cancel") return;
+  const doubleSided = choice.dataset.sides === "double";
+  const detail = previewDetail();
+  setTimeout(() => {
+    if (printJob === "all") printSheets.sheets(detail, doubleSided);
+    else if (printJob === "blank") printSheets.blank(detail, doubleSided);
+    else printSheets.sheets(detail, doubleSided, ["d1"]);
+  }, 150);
+});
+
+renderSheet();
+
+function show(name) {
+  const dialog = document.getElementById("dialog");
+  dialog.hidden = name !== "dialog";
+  const screen = name === "dialog" ? "events" : name;
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === screen));
+  document.querySelectorAll(".staging button[data-screen]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.screen === name)));
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-screen],[data-goto]");
+  if (!target) return;
+  event.preventDefault();
+  show(target.dataset.screen || target.dataset.goto);
+});
+const width = () => (document.getElementById("width").textContent = `${innerWidth}px wide · ${innerWidth >= 960 ? "desktop layout" : "phone layout"}`);
+addEventListener("resize", width); width();
+</script>
+</body>
+</html>

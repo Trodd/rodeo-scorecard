@@ -1,0 +1,38 @@
+.notice {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  background: var(--gold-soft);
+  color: var(--foreground);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+  box-shadow: var(--shadow-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.notice svg {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
+.blocked {
+  background: var(--card);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

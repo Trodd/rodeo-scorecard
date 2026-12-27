@@ -1,0 +1,4 @@
+node_modules/
+local-server/dist/
+local-server/data/
+local-server/.gen/

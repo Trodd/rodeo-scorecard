@@ -1,0 +1,335 @@
+.page {
+  min-height: 100dvh;
+  background: var(--background);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--spacing-2);
+}
+
+.summaryCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.leaderCell {
+  background: var(--gold-soft);
+  border-color: color-mix(in srgb, var(--gold) 25%, var(--border));
+}
+
+.summaryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.leaderCell .summaryLabel {
+  color: var(--gold);
+}
+
+.summaryValue,
+.leaderName {
+  font-family: var(--font-family-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructions {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-left: 3px solid var(--primary);
+  background: var(--card);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 100%;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.search {
+  height: 2.75rem;
+  padding-left: 36px;
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.filterSelect {
+  flex: 1 1 140px;
+  height: 2.75rem;
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-3) var(--spacing-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  min-height: 72px;
+}
+
+.row:active {
+  background: var(--muted);
+}
+
+.rank {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  font-family: var(--font-family-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rankFirst {
+  background: var(--gold-soft);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rowName {
+  font-weight: 700;
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowDetails {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+
+.subtotal {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.subtotal b {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-family-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  line-height: 1;
+}
+
+.total small {
+  font-family: var(--font-family-base);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
+
+.empty,
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-12) var(--spacing-6);
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.empty p,
+.problem p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.emptyIcon {
+  color: var(--primary);
+}
+
+.noMatch {
+  text-align: center;
+  color: var(--muted-foreground);
+  padding: var(--spacing-8) 0;
+  margin: 0;
+}
+
+.skeletonSummary {
+  height: 72px;
+  border-radius: var(--radius-md);
+}
+
+.skeletonRow {
+  height: 76px;
+  border-radius: var(--radius-md);
+}
+
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: var(--spacing-3) var(--spacing-4) calc(var(--spacing-3) + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--background) 70%, transparent);
+  display: flex;
+  justify-content: center;
+}
+
+.dockButton {
+  width: 100%;
+  max-width: 608px;
+  height: 3.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.headerButton {
+  height: 2.5rem;
+  padding: 0 var(--spacing-3);
+  color: var(--header-foreground);
+  border: 1px solid rgba(171, 192, 179, 0.45);
+  text-decoration: none;
+}
+
+.headerButton:hover,
+.headerButton:active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--header-foreground);
+}
+
+@media (min-width: 960px) {
+  .main {
+    max-width: 1120px;
+    padding: var(--spacing-6);
+    gap: var(--spacing-4);
+  }
+
+  .summary {
+    grid-template-columns: 1fr 3fr;
+  }
+
+  .searchWrap {
+    flex: 2 1 320px;
+  }
+
+  .filterSelect {
+    flex: 0 1 240px;
+  }
+
+  .roster {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-3);
+  }
+
+  .dock {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(1120px, 100%);
+    padding-left: var(--spacing-6);
+    padding-right: var(--spacing-6);
+    justify-content: flex-end;
+    background: none;
+    pointer-events: none;
+  }
+
+  .dockButton {
+    width: auto;
+    padding: 0 var(--spacing-8);
+    box-shadow: var(--shadow-lg);
+    pointer-events: auto;
+  }
+}
