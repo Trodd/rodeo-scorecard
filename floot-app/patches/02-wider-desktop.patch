@@ -1,0 +1,132 @@
+*** Begin Patch
+*** Update File: components/TopBar.module.css
+@@
+ .actions {
+   flex: 0 0 auto;
+   display: flex;
+   gap: var(--spacing-2);
+ }
++
++/* Computers and big tablets: use the width instead of a phone-sized column. */
++@media (min-width: 960px) {
++  .inner {
++    max-width: 1120px;
++    min-height: 68px;
++    padding: var(--spacing-2) var(--spacing-6);
++  }
++
++  .title {
++    font-size: 1.375rem;
++  }
++}
+*** Update File: pages/_index.module.css
+@@
+ .tall {
+   height: 2.75rem;
+ }
++
++@media (min-width: 960px) {
++  .main {
++    max-width: 1120px;
++    padding: var(--spacing-8) var(--spacing-6);
++  }
++
++  .list {
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: var(--spacing-3);
++  }
++
++  .dock {
++    left: 50%;
++    right: auto;
++    transform: translateX(-50%);
++    width: min(1120px, 100%);
++    padding-left: var(--spacing-6);
++    padding-right: var(--spacing-6);
++    justify-content: flex-end;
++    background: none;
++    pointer-events: none;
++  }
++
++  .dockButton {
++    width: auto;
++    padding: 0 var(--spacing-8);
++    box-shadow: var(--shadow-lg);
++    pointer-events: auto;
++  }
++}
+*** Update File: pages/event.$eventId.module.css
+@@
+ .headerButton:hover,
+ .headerButton:active {
+   background: rgba(255, 255, 255, 0.1);
+   color: var(--header-foreground);
+ }
++
++@media (min-width: 960px) {
++  .main {
++    max-width: 1120px;
++    padding: var(--spacing-6);
++    gap: var(--spacing-4);
++  }
++
++  .summary {
++    grid-template-columns: 1fr 3fr;
++  }
++
++  .searchWrap {
++    flex: 2 1 320px;
++  }
++
++  .filterSelect {
++    flex: 0 1 240px;
++  }
++
++  .roster {
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: var(--spacing-3);
++  }
++
++  .dock {
++    left: 50%;
++    right: auto;
++    transform: translateX(-50%);
++    width: min(1120px, 100%);
++    padding-left: var(--spacing-6);
++    padding-right: var(--spacing-6);
++    justify-content: flex-end;
++    background: none;
++    pointer-events: none;
++  }
++
++  .dockButton {
++    width: auto;
++    padding: 0 var(--spacing-8);
++    box-shadow: var(--shadow-lg);
++    pointer-events: auto;
++  }
++}
+*** Update File: pages/event.$eventId.edit.module.css
+@@
+ .reasons {
+   margin: 0;
+   padding-left: 1.1rem;
+   display: flex;
+   flex-direction: column;
+   gap: var(--spacing-2);
+   font-size: 0.875rem;
+ }
++
++@media (min-width: 960px) {
++  .main {
++    max-width: 880px;
++    padding: var(--spacing-6);
++  }
++
++  .dockInner {
++    max-width: 832px;
++  }
++}
+*** End Patch

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Rodeo Scorecard icon</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap" rel="stylesheet" />
+<style>
+  body { margin: 0; padding: 24px; background: #f4f6f2; font-family: system-ui, sans-serif; display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap; }
+  figure { margin: 0; text-align: center; font-size: 12px; color: #68736b; }
+  canvas { display: block; margin-bottom: 6px; }
+  .round { border-radius: 22%; }
+</style>
+</head>
+<body>
+<figure><canvas id="c512" width="512" height="512" style="width:180px;height:180px" class="round"></canvas>Home screen (iPhone rounds the corners)</figure>
+<figure><canvas id="c192" width="192" height="192" style="width:96px;height:96px" class="round"></canvas>Android</figure>
+<figure><canvas id="c180" width="180" height="180" style="width:60px;height:60px" class="round"></canvas>Small</figure>
+<script>
+// Draws the app icon: the pine-green header colour, a clipboard outline and a bold "R" like the top bar mark.
+async function draw(canvas) {
+  try { await document.fonts.load('800 100px "Bricolage Grotesque"'); } catch {}
+  const s = canvas.width;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#17251f";
+  ctx.fillRect(0, 0, s, s);
+  // soft green glow
+  const glow = ctx.createRadialGradient(s * 0.5, s * 0.42, s * 0.05, s * 0.5, s * 0.5, s * 0.7);
+  glow.addColorStop(0, "rgba(35,130,83,0.55)");
+  glow.addColorStop(1, "rgba(35,130,83,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, s, s);
+  // clipboard board
+  const w = s * 0.54, h = s * 0.64, x = (s - w) / 2, y = s * 0.2, r = s * 0.06;
+  ctx.fillStyle = "#f4f6f2";
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+  // clip at the top
+  const cw = s * 0.26, ch = s * 0.1;
+  ctx.fillStyle = "#238253";
+  ctx.beginPath(); ctx.roundRect((s - cw) / 2, y - ch * 0.45, cw, ch, s * 0.03); ctx.fill();
+  // the R
+  ctx.fillStyle = "#17251f";
+  ctx.font = `800 ${s * 0.42}px "Bricolage Grotesque", "Segoe UI Black", "Arial Black", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("R", s / 2, y + h * 0.47);
+  // score tick
+  ctx.strokeStyle = "#238253";
+  ctx.lineWidth = s * 0.035;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.3, y + h * 0.84); ctx.lineTo(x + w * 0.44, y + h * 0.93); ctx.lineTo(x + w * 0.72, y + h * 0.76);
+  ctx.stroke();
+}
+window.iconsReady = Promise.all(["c512", "c192", "c180"].map((id) => draw(document.getElementById(id))));
+</script>
+</body>
+</html>

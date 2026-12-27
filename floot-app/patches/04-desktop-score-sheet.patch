@@ -1,0 +1,35 @@
+*** Begin Patch
+*** Update File: pages/event.$eventId.driver.$driverId.module.css
+@@
+ .skeletonSection {
+   height: 320px;
+   border-radius: var(--radius-md);
+ }
++
++/* Computers: sections side by side, so a judge at a desk sees more boxes at once. */
++@media (min-width: 960px) {
++  .main {
++    max-width: 1120px;
++    padding: var(--spacing-6);
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    align-items: start;
++  }
++
++  .info,
++  .instructions,
++  .problem,
++  .skeletonInfo {
++    grid-column: 1 / -1;
++  }
++
++  .info {
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++  }
++
++  .totalInner {
++    max-width: 1120px;
++    padding: var(--spacing-3) var(--spacing-6);
++  }
++}
+*** End Patch

@@ -1,0 +1,38 @@
+.choices {
+  display: grid;
+  gap: var(--spacing-3);
+}
+
+.choice {
+  display: grid;
+  gap: var(--spacing-1);
+  min-height: 4rem;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice strong {
+  font-size: 1rem;
+}
+
+.choice span {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.choice:active {
+  background: var(--muted);
+}

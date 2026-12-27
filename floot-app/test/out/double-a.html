@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Double sided, one driver</title><style>
+#rodeo-print { display: none; }
+@media print {
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(#rodeo-print) { display: none !important; }
+  #rodeo-print { display: block !important; }
+}
+#rodeo-print { color: #111; font: 8pt/1.3 "DM Sans", Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#rodeo-print .rp-page { break-after: page; page-break-after: always; }
+#rodeo-print .rp-page:last-child { break-after: auto; page-break-after: auto; }
+#rodeo-print .rp-head { margin-bottom: 8px; }
+#rodeo-print .rp-eyebrow { margin: 0 0 2px; color: #555; font-size: 7pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#rodeo-print h2 { margin: 0 0 2px; font-size: 16pt; line-height: 1.15; }
+#rodeo-print .rp-subtitle { margin: 0; color: #444; font-size: 7pt; }
+#rodeo-print .rp-profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(1.4in, 1fr)); gap: 5px; margin-bottom: 7px; }
+#rodeo-print .rp-field { padding: 4px 6px; border: 1px solid #bbb; }
+#rodeo-print .rp-field span { display: block; margin-bottom: 2px; color: #555; font-size: 6pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+#rodeo-print .rp-field strong { font-size: 8pt; }
+#rodeo-print .rp-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start; }
+#rodeo-print .rp-columns.rp-one { grid-template-columns: minmax(0, 1fr); }
+#rodeo-print .rp-column { display: grid; gap: 6px; align-content: start; min-width: 0; }
+#rodeo-print .rp-section { border: 1px solid #999; break-inside: avoid; page-break-inside: avoid; }
+#rodeo-print .rp-section > header { padding: 3px 6px; border-bottom: 1px solid #999; background: #eef2ee; font-size: 8pt; font-weight: 700; }
+#rodeo-print .rp-body { padding: 3px 6px; }
+#rodeo-print .rp-section > footer { display: flex; justify-content: space-between; padding: 2px 6px; border-top: 1px solid #bbb; font-size: 7pt; }
+#rodeo-print .rp-section > footer strong { min-width: .5in; border-bottom: 1px solid #555; text-align: right; font-size: 8pt; }
+#rodeo-print .rp-instructions { margin: 1px 0 4px; color: #444; font-size: 6pt; }
+#rodeo-print .rp-group { margin-bottom: 4px; padding-bottom: 3px; border-bottom: 1px solid #e3e3e3; break-inside: avoid; page-break-inside: avoid; }
+#rodeo-print .rp-group:last-child { margin-bottom: 0; border-bottom: 0; }
+#rodeo-print h4 { margin: 0 0 2px; font-size: 7pt; }
+#rodeo-print h4 small { color: #555; font-weight: 500; }
+#rodeo-print .rp-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+#rodeo-print .rp-item { display: flex; align-items: flex-start; gap: 4px; font-size: 6.5pt; line-height: 1.2; min-width: 0; }
+#rodeo-print .rp-box { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 1px; border: 1px solid #222; font-size: 8px; line-height: 8px; text-align: center; font-weight: 700; }
+#rodeo-print .rp-points { white-space: nowrap; }
+#rodeo-print .rp-checkoff { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: 7pt; }
+#rodeo-print .rp-part { display: grid; grid-template-columns: minmax(0, 1fr) .7in 1in; gap: 5px; align-items: end; padding: 5px 0; border-bottom: 1px solid #e3e3e3; font-size: 7pt; }
+#rodeo-print .rp-part:last-child { border-bottom: 0; }
+#rodeo-print .rp-score b { display: inline-block; min-width: .45in; border-bottom: 1px solid #555; text-align: center; }
+#rodeo-print .rp-total { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; padding: 5px 7px; border: 1.5px solid #333; font-size: 9pt; font-weight: 700; }
+#rodeo-print .rp-total strong { margin-left: 6px; font-size: 13pt; }
+#rodeo-print .rp-back-heading { margin-bottom: 6px; font-size: 10pt; font-weight: 700; }
+#rodeo-print .rp-compact .rp-columns { grid-template-columns: minmax(0, 1fr); }
+#rodeo-print .rp-compact .rp-body { column-count: 3; column-gap: 14px; }
+#rodeo-print .rp-compact .rp-instructions { column-span: all; }
+#rodeo-print table { width: 100%; border-collapse: collapse; }
+#rodeo-print th, #rodeo-print td { padding: 3px 5px; border: 1px solid #bbb; font-size: 7.5pt; text-align: left; vertical-align: top; }
+#rodeo-print th { background: #eef2ee; font-weight: 700; }
+#rodeo-print tbody tr:nth-child(even) td { background: #f6f8f6; }
+#rodeo-print .rp-strong { font-weight: 700; }
+@media print { @page { size: letter portrait; margin: .35in; } }@media screen { .note { display: none } }</style></head><body><p class="note">Double sided, one driver</p><div id="rodeo-print"><div class="rp-page rp-sheet"><div class="rp-head"><p class="rp-eyebrow">Spring Truck Rodeo 2027 · Score sheet</p><h2>Sample Driver A</h2><p class="rp-subtitle">Check passed checklist items. Sections without checklists use the No scoring errors check-off.</p></div><div class="rp-profile"><div class="rp-field"><span>Driver</span><strong>Sample Driver A</strong></div><div class="rp-field"><span>Location</span><strong>North yard</strong></div><div class="rp-field"><span>Vehicle</span><strong>Truck 12</strong></div><div class="rp-field"><span>Date</span><strong>2027-04-10</strong></div></div><div class="rp-columns rp-one"><div class="rp-column"><section class="rp-section"><header>Pre-trip inspection</header><div class="rp-body"><div class="rp-group"><h4>All trucks</h4><div class="rp-items"><div class="rp-item"><span class="rp-box">✓</span><span>1. Crack in mirror (sticker) <b class="rp-points">5 pts</b></span></div><div class="rp-item"><span class="rp-box">✓</span><span>2. Lug nut missing <b class="rp-points">10 pts</b></span></div><div class="rp-item"><span class="rp-box"></span><span>3. Hood not latched <b class="rp-points">10 pts</b></span></div></div></div></div><footer><span>Section subtotal</span><strong>15</strong></footer></section><section class="rp-section"><header>Safety</header><div class="rp-body"><div class="rp-checkoff"><span class="rp-item"><span class="rp-box">✓</span><span>No scoring errors</span></span><span>Earns 25 points</span></div></div><footer><span>Section subtotal</span><strong>25</strong></footer></section></div></div></div><div class="rp-page rp-sheet"><div class="rp-back-heading">Sample Driver A · Score sheet (continued)</div><div class="rp-columns rp-one"><div class="rp-column"><section class="rp-section"><header>Course</header><div class="rp-body"><div class="rp-group"><h4>Lane <small>(check one)</small></h4><div class="rp-items"><div class="rp-item"><span class="rp-box">✓</span><span>Lane left <b class="rp-points">20 pts</b></span></div><div class="rp-item"><span class="rp-box"></span><span>Lane right <b class="rp-points">15 pts</b></span></div></div></div><div class="rp-group"><h4>Penalties</h4><div class="rp-items"><div class="rp-item"><span class="rp-box">✓</span><span>Hit a cone <b class="rp-points">−5 pts</b></span></div><div class="rp-item"><span class="rp-box"></span><span>Stopped past line</span></div></div></div></div><footer><span>Section subtotal</span><strong>15</strong></footer></section></div></div><div class="rp-total"><span>Rank #1 of 3</span><span>Overall score <strong>55</strong></span></div></div></div></body></html>

@@ -1,0 +1,101 @@
+*** Begin Patch
+*** Update File: endpoints/scorecards/update_POST.ts
+@@
+-// Saves an event's (or template's) layout: settings, info fields and sections.
+-// Drivers' saved scores are kept; scores for removed boxes simply stop counting.
++// Saves a layout (template): settings, info fields and sections.
++// A started event's scorecard is locked so every driver is scored the same way;
++// only its drivers can change.
+ export async function handle(request: Request) {
+@@
+     const { id, expectedVersion, layout } = parsed.data;
++    const current = await scorecardStore.layout(id);
++    if (!current) {
++      return new Response(superjson.stringify({ error: "This layout no longer exists." }), { status: 404 });
++    }
++    if (!current.isTemplate) {
++      return new Response(
++        superjson.stringify({ error: "This event has started, so its scorecard is locked. You can still add and remove drivers." }),
++        { status: 403 },
++      );
++    }
+
+     // Every id must be unique within its section, and "limited by" must point at another section that still exists.
+@@
+       .where("id", "=", id)
++      .where("isTemplate", "=", true)
+       .where("layoutVersion", "=", expectedVersion)
+       .executeTakeFirst();
+*** Update File: pages/event.$eventId.tsx
+@@
+-import { Crown, PencilRuler, Search, UserPlus, Users, X } from "lucide-react";
++import { Crown, Search, UserPlus, Users, X } from "lucide-react";
+@@
+         title={card?.title ?? "…"}
+-        actions={
+-          <Button asChild variant="ghost" className={styles.headerButton}>
+-            <Link to={`/event/${eventId}/edit`} aria-label="Edit layout">
+-              <PencilRuler size={17} /> Edit
+-            </Link>
+-          </Button>
+-        }
+       />
+*** Update File: pages/_index.tsx
+@@
+                     <DropdownMenuContent align="end">
+-                      <DropdownMenuItem onSelect={() => navigate(`/event/${card.id}/edit`)}>
+-                        <PencilRuler size={16} /> Edit layout
+-                      </DropdownMenuItem>
+                       <DropdownMenuItem onSelect={() => openNew(card.id)}>
+@@
+-            <DialogDescription>Copies the sections and scoring of a layout. Drivers and scores start empty.</DialogDescription>
++            <DialogDescription>
++              Copies the sections and scoring of a layout. Drivers and scores start empty. Once the event starts its scorecard is locked, so edit the layout first if it needs changes.
++            </DialogDescription>
+*** Update File: pages/event.$eventId.edit.tsx
+@@
+-import { useParams } from "react-router";
+-import { ArrowDown, ArrowUp, Info, Plus, Trash2 } from "lucide-react";
++import { Link, useParams } from "react-router";
++import { ArrowDown, ArrowUp, Info, Lock, Plus, Trash2 } from "lucide-react";
+@@
+             <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+           </div>
+         </main>
+       </div>
+     );
+   }
++
++  // Started events are locked: only their drivers can change.
++  if (card && !card.isTemplate) {
++    return (
++      <div className={styles.page}>
++        <title>{`${card.title} | Rodeo Scorecard`}</title>
++        <TopBar backTo={`/event/${eventId}`} backLabel="Back to drivers" eyebrow="Scorecard locked" title={card.title} />
++        <main className={styles.main}>
++          <div className={styles.problem}>
++            <Lock size={26} className={styles.lockIcon} />
++            <strong>This event has started</strong>
++            <p>Its scorecard is locked so every driver is scored the same way. You can still add and remove drivers.</p>
++            <p>To change the scorecard for future events, edit its layout on the Events screen.</p>
++            <Button asChild variant="outline">
++              <Link to={`/event/${eventId}`}>Back to drivers</Link>
++            </Button>
++          </div>
++        </main>
++      </div>
++    );
++  }
+
+   return (
+*** Update File: pages/event.$eventId.edit.module.css
+@@
+ .problem p {
+   margin: 0;
+   color: var(--muted-foreground);
+ }
++
++.lockIcon {
++  color: var(--primary);
++}
+*** End Patch
