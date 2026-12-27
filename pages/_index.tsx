@@ -12,7 +12,8 @@ import { Input } from "../components/Input";
 import { Skeleton } from "../components/Skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/Select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/DropdownMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../components/DropdownMenu";
+import { useThemeMode, type ThemeMode } from "../helpers/themeMode";
 import { useScorecardList } from "../helpers/useScorecardList";
 import { useScorecardMutations } from "../helpers/useScorecardMutations";
 import type { ScorecardSummary } from "../endpoints/scorecards/list_GET.schema";
@@ -27,6 +28,12 @@ function updatedLabel(iso: string) {
 export default function EventsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const theme = useThemeMode();
+  const setTheme = (mode: ThemeMode) => {
+    if (mode === "dark") theme.switchToDarkMode();
+    else if (mode === "auto") theme.switchToAutoMode();
+    else theme.switchToLightMode();
+  };
   const lock = useMutation({
     mutationFn: () => postLock(),
     onSuccess: () => {
@@ -90,7 +97,7 @@ export default function EventsPage() {
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-lg" className={styles.lockButton} aria-label="PIN settings">
+              <Button variant="ghost" size="icon-lg" className={styles.lockButton} aria-label="Settings">
                 <Settings size={19} />
               </Button>
             </DropdownMenuTrigger>
@@ -101,6 +108,13 @@ export default function EventsPage() {
               <DropdownMenuItem onSelect={() => lock.mutate()}>
                 <Lock size={16} /> Lock this phone
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Screen</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={theme.mode} onValueChange={(value) => setTheme(value as ThemeMode)}>
+                <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="auto">Match this phone</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         }

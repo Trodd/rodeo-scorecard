@@ -28,6 +28,12 @@
     opacity: 0.8;
   }
 
+  /* Dark mode: a faint edge so empty fields still show against dark cards and dialogs.
+     Focus and error edges below still win. */
+  :global(.dark) .input {
+    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+
   .input:hover {
     background-color: color-mix(in srgb, var(--foreground) 9%, var(--card));
   }

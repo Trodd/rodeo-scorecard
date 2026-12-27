@@ -61,7 +61,8 @@
   font-size: 1.5rem;
   letter-spacing: 0.3em;
   background: #ffffff;
-  color: var(--foreground);
+  /* The PIN boxes stay white in dark mode too, so keep their text dark. */
+  color: #1c2822;
 }
 
 .pin:hover,

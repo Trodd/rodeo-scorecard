@@ -93,5 +93,62 @@
   --chart-color-5: #68736b;
 }
 
+/* Dark mode: chosen per phone in Settings on the Events screen (Light, Dark or Match this phone). */
 .dark {
+  color-scheme: dark;
+
+  --background: #0f1713;
+  --foreground: #e4ece6;
+
+  --surface: #17211c;
+  --surface-foreground: #e4ece6;
+  --sidebar: #0b120e;
+  --sidebar-foreground: #e4ece6;
+  --card: #17211c;
+  --card-foreground: #e4ece6;
+  --popup: #1d2923;
+  --popup-foreground: #e4ece6;
+
+  --primary: #3aa872;
+  --primary-foreground: #06140c;
+  --secondary: #1f3027;
+  --secondary-foreground: #93d8b2;
+  --accent: #1a3125;
+  --accent-foreground: #93d8b2;
+  --muted: #1c2721;
+  --muted-foreground: #93a49a;
+
+  --success: #3aa872;
+  --success-foreground: #06140c;
+  --error: #ee7b66;
+  --error-foreground: #1c0905;
+  --warning: #e2a94b;
+  --warning-foreground: #1d1203;
+  --info: #67afd3;
+  --info-foreground: #061620;
+  --info-hover: #7dbbdb;
+  --info-active: #93c7e2;
+
+  --border: #2a3830;
+
+  /* product tokens */
+  --header: #18261f;
+  --header-foreground: #ffffff;
+  --header-muted: #9fb5a8;
+  --deduction: #ee7b66;
+  --deduction-soft: #3a1d17;
+  --earned-soft: #173323;
+  --gold: #e2b25a;
+  --gold-soft: #33280f;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 0 3px rgba(58, 168, 114, 0.35);
+
+  --chart-color-1: #3aa872;
+  --chart-color-2: #67afd3;
+  --chart-color-3: #e2b25a;
+  --chart-color-4: #ee7b66;
+  --chart-color-5: #93a49a;
 }

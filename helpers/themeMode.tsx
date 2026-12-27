@@ -35,6 +35,25 @@ function updateTheme(darkPreferred: boolean): void {
 
 let currentMediaQuery: MediaQueryList | null = null;
 
+// Each phone remembers its own choice (Light, Dark or Match this phone).
+const STORAGE_KEY = "rodeo-theme-mode";
+
+function saveThemeMode(mode: ThemeMode): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    // Private browsing can block storage: the choice then lasts until the page is closed.
+  }
+}
+
+function savedThemeMode(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "light" || saved === "dark" || saved === "auto") return saved;
+  } catch {}
+  return "light";
+}
+
 /**
  * Switch to dark mode by adding the "dark" class to document.body.
  */
@@ -45,6 +64,7 @@ export function switchToDarkMode(): void {
     currentMediaQuery = null;
   }
   document.body.classList.add("dark");
+  saveThemeMode("dark");
   notifyThemeChange();
 }
 
@@ -58,6 +78,7 @@ export function switchToLightMode(): void {
     currentMediaQuery = null;
   }
   document.body.classList.remove("dark");
+  saveThemeMode("light");
   notifyThemeChange();
 }
 
@@ -76,6 +97,7 @@ export function switchToAutoMode(): void {
   };
   currentMediaQuery = mediaQuery;
   updateTheme(mediaQuery.matches);
+  saveThemeMode("auto");
   notifyThemeChange();
 }
 
@@ -90,6 +112,13 @@ export function getCurrentThemeMode(): ThemeMode {
     return "auto";
   }
   return document.body.classList.contains("dark") ? "dark" : "light";
+}
+
+// Put back this phone's saved choice as soon as the app loads, before the first screen draws.
+if (typeof document !== "undefined" && document.body) {
+  const saved = savedThemeMode();
+  if (saved === "dark") switchToDarkMode();
+  else if (saved === "auto") switchToAutoMode();
 }
 
 // -- React Context & Provider --
