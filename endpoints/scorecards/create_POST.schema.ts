@@ -1,9 +1,14 @@
 import { z } from "zod";
 import superjson from "superjson";
 
+/** templateId "empty" (with asLayout) starts a layout with no sections. */
+export const EMPTY_LAYOUT_ID = "empty";
+
 export const schema = z.object({
   templateId: z.string().min(1).max(100),
-  title: z.string().trim().min(1, { error: "Give the event a name." }).max(120),
+  title: z.string().trim().min(1, { error: "Give it a name." }).max(120),
+  /** true: make a new layout (a blank score sheet to edit and start events from) instead of an event. */
+  asLayout: z.boolean().optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

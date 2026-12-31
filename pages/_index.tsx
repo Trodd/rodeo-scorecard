@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { CalendarPlus, ChevronRight, KeyRound, LayoutTemplate, Lock, MoreVertical, PencilRuler, Settings, Trash2, Users } from "lucide-react";
+import { CalendarPlus, ChevronRight, KeyRound, LayoutTemplate, Lock, MoreVertical, PencilRuler, Plus, Settings, Trash2, Users } from "lucide-react";
 import { DesktopOnly } from "../components/DesktopOnly";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postLock } from "../endpoints/auth/lock_POST.schema";
@@ -17,6 +17,7 @@ import { useThemeMode, type ThemeMode } from "../helpers/themeMode";
 import { useScorecardList } from "../helpers/useScorecardList";
 import { useScorecardMutations } from "../helpers/useScorecardMutations";
 import type { ScorecardSummary } from "../endpoints/scorecards/list_GET.schema";
+import { EMPTY_LAYOUT_ID } from "../endpoints/scorecards/create_POST.schema";
 import { toast } from "../helpers/toast";
 import styles from "./_index.module.css";
 
@@ -48,6 +49,9 @@ export default function EventsPage() {
   const [layoutId, setLayoutId] = useState("");
   const [title, setTitle] = useState("");
   const [toDelete, setToDelete] = useState<ScorecardSummary | null>(null);
+  const [newLayoutOpen, setNewLayoutOpen] = useState(false);
+  const [layoutFrom, setLayoutFrom] = useState(EMPTY_LAYOUT_ID);
+  const [layoutTitle, setLayoutTitle] = useState("");
   const [changingPin, setChangingPin] = useState(false);
 
   const all = data?.scorecards ?? [];
@@ -69,6 +73,27 @@ export default function EventsPage() {
         onSuccess: ({ id }) => {
           setNewOpen(false);
           navigate(`/event/${id}`);
+        },
+        onError: (err) => toast.error(err.message),
+      },
+    );
+  };
+
+  const openNewLayout = () => {
+    setLayoutFrom(EMPTY_LAYOUT_ID);
+    setLayoutTitle("");
+    setNewLayoutOpen(true);
+  };
+
+  // A new layout opens straight in the layout editor (computers only, like editing).
+  const createLayout = () => {
+    if (!layoutTitle.trim()) return;
+    createScorecard.mutate(
+      { templateId: layoutFrom, title: layoutTitle.trim(), asLayout: true },
+      {
+        onSuccess: ({ id }) => {
+          setNewLayoutOpen(false);
+          navigate(`/event/${id}/edit`);
         },
         onError: (err) => toast.error(err.message),
       },
@@ -182,6 +207,11 @@ export default function EventsPage() {
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitle}>Layouts</h2>
             <span className={styles.sectionHint}>Blank score sheets</span>
+            <DesktopOnly>
+              <Button variant="outline" size="sm" className={styles.newLayoutButton} onClick={openNewLayout} disabled={isPending}>
+                <Plus size={16} /> New layout
+              </Button>
+            </DesktopOnly>
           </div>
           {isPending ? (
             <Skeleton className={styles.skeletonCard} />
@@ -192,7 +222,7 @@ export default function EventsPage() {
                   <LayoutTemplate size={18} className={styles.templateIcon} />
                   <div className={styles.templateText}>
                     <span className={styles.templateTitle}>{card.title}</span>
-                    <span className={styles.eventMeta}>{card.sectionCount} sections</span>
+                    <span className={styles.eventMeta}>{card.sectionCount} {card.sectionCount === 1 ? "section" : "sections"}</span>
                   </div>
                   <DesktopOnly>
                     <Button variant="ghost" size="icon-lg" aria-label={`Edit ${card.title}`} onClick={() => navigate(`/event/${card.id}/edit`)}>
@@ -260,6 +290,62 @@ export default function EventsPage() {
               <Button variant="outline" size="lg" onClick={() => setNewOpen(false)}>Cancel</Button>
               <Button type="submit" size="lg" disabled={!layoutId || !title.trim() || createScorecard.isPending}>
                 {createScorecard.isPending ? "Creating…" : "Create event"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={newLayoutOpen} onOpenChange={setNewLayoutOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New layout</DialogTitle>
+            <DialogDescription>
+              A layout is a blank score sheet: its sections, check boxes and scoring. Start empty or copy one you have, then set it up in the editor. Events started from it get a copy.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className={styles.form}
+            onSubmit={(event) => {
+              event.preventDefault();
+              createLayout();
+            }}
+          >
+            <label className={styles.field}>
+              <span>Layout name</span>
+              <Input className={styles.tall} value={layoutTitle} onChange={(event) => setLayoutTitle(event.target.value)} placeholder="e.g. Forklift rodeo" maxLength={120} required autoFocus />
+            </label>
+            <label className={styles.field}>
+              <span>Start from</span>
+              <Select value={layoutFrom} onValueChange={setLayoutFrom}>
+                <SelectTrigger className={styles.tall}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={EMPTY_LAYOUT_ID}>Empty layout (no sections yet)</SelectItem>
+                  {templates.length ? (
+                    <SelectGroup>
+                      <SelectLabel>Copy a layout</SelectLabel>
+                      {templates.map((card) => (
+                        <SelectItem key={card.id} value={card.id}>{card.title}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ) : null}
+                  {events.length ? (
+                    <SelectGroup>
+                      <SelectLabel>Copy an event's layout</SelectLabel>
+                      {events.map((card) => (
+                        <SelectItem key={card.id} value={card.id}>{card.title}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ) : null}
+                </SelectContent>
+              </Select>
+            </label>
+            <DialogFooter>
+              <Button variant="outline" size="lg" onClick={() => setNewLayoutOpen(false)}>Cancel</Button>
+              <Button type="submit" size="lg" disabled={!layoutTitle.trim() || createScorecard.isPending}>
+                {createScorecard.isPending ? "Creating…" : "Create and edit"}
               </Button>
             </DialogFooter>
           </form>

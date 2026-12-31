@@ -35,8 +35,15 @@
 }
 
 .sectionHint {
+  margin-left: auto;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
+}
+
+/* New layout sits after the hint, on computers only. */
+.newLayoutButton {
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .list {
