@@ -4,7 +4,7 @@ import { postUpdateCompetitor, type InputType as UpdateInput } from "../endpoint
 import { postDeleteCompetitor } from "../endpoints/competitors/delete_POST.schema";
 import { postScore, type InputType as ScoreInput } from "../endpoints/competitors/score_POST.schema";
 import { postCreateScorecard, type InputType as CreateInput } from "../endpoints/scorecards/create_POST.schema";
-import { postDeleteScorecard } from "../endpoints/scorecards/delete_POST.schema";
+import { postDeleteScorecard, type InputType as DeleteInput } from "../endpoints/scorecards/delete_POST.schema";
 import { postUpdateScorecard, type InputType as UpdateLayoutInput } from "../endpoints/scorecards/update_POST.schema";
 import type { ScorecardDetail } from "./scoring";
 import { scorecardListKey } from "./useScorecardList";
@@ -42,9 +42,10 @@ export function useScorecardMutations(scorecardId?: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: scorecardListKey }),
   });
   const deleteScorecard = useMutation({
-    mutationFn: (id: string) => postDeleteScorecard({ id }),
-    onSuccess: (_result, id) => {
-      queryClient.removeQueries({ queryKey: ["scorecard", id] });
+    // An id deletes an event; { id, layout: true } deletes a layout.
+    mutationFn: (input: string | DeleteInput) => postDeleteScorecard(typeof input === "string" ? { id: input } : input),
+    onSuccess: (_result, input) => {
+      queryClient.removeQueries({ queryKey: ["scorecard", typeof input === "string" ? input : input.id] });
       return queryClient.invalidateQueries({ queryKey: scorecardListKey });
     },
   });

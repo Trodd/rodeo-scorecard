@@ -1,7 +1,11 @@
 import { z } from "zod";
 import superjson from "superjson";
 
-export const schema = z.object({ id: z.string().min(1).max(100) });
+export const schema = z.object({
+  id: z.string().min(1).max(100),
+  /** true: delete a layout. Without it only events can be deleted, so an event delete never removes a layout. */
+  layout: z.boolean().optional(),
+});
 
 export type InputType = z.infer<typeof schema>;
 

@@ -103,7 +103,7 @@ export default function EventsPage() {
   const confirmDelete = () => {
     if (!toDelete) return;
     const card = toDelete;
-    deleteScorecard.mutate(card.id, {
+    deleteScorecard.mutate(card.isTemplate ? { id: card.id, layout: true } : card.id, {
       onSuccess: () => {
         setToDelete(null);
         toast.success(`Deleted ${card.title}`);
@@ -227,6 +227,9 @@ export default function EventsPage() {
                   <DesktopOnly>
                     <Button variant="ghost" size="icon-lg" aria-label={`Edit ${card.title}`} onClick={() => navigate(`/event/${card.id}/edit`)}>
                       <PencilRuler size={18} />
+                    </Button>
+                    <Button variant="ghost" size="icon-lg" className={styles.deleteLayoutButton} aria-label={`Delete ${card.title}`} onClick={() => setToDelete(card)}>
+                      <Trash2 size={18} />
                     </Button>
                   </DesktopOnly>
                   <Button variant="outline" onClick={() => openNew(card.id)}>Start event</Button>
@@ -359,13 +362,15 @@ export default function EventsPage() {
           <DialogHeader>
             <DialogTitle>Delete {toDelete?.title}?</DialogTitle>
             <DialogDescription>
-              This removes the event and all {toDelete?.competitorCount ?? 0} of its drivers and scores from every phone. It cannot be undone.
+              {toDelete?.isTemplate
+                ? "This removes the layout from every phone, so no new events can start from it. Events already started from it keep their scorecard and scores. It cannot be undone."
+                : `This removes the event and all ${toDelete?.competitorCount ?? 0} of its drivers and scores from every phone. It cannot be undone.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" size="lg" onClick={() => setToDelete(null)}>Keep it</Button>
             <Button variant="destructive" size="lg" onClick={confirmDelete} disabled={deleteScorecard.isPending}>
-              {deleteScorecard.isPending ? "Deleting…" : "Delete event"}
+              {deleteScorecard.isPending ? "Deleting…" : toDelete?.isTemplate ? "Delete layout" : "Delete event"}
             </Button>
           </DialogFooter>
         </DialogContent>

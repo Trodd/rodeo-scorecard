@@ -40,6 +40,15 @@
   font-size: 0.8125rem;
 }
 
+/* Delete on a layout card: muted until hovered, then red. */
+.deleteLayoutButton {
+  color: var(--muted-foreground);
+}
+
+.deleteLayoutButton:hover {
+  color: var(--error);
+}
+
 /* New layout sits after the hint, on computers only. */
 .newLayoutButton {
   flex-shrink: 0;
